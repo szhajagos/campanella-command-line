@@ -5,6 +5,7 @@
 /* The content of blocks comes from editors and has no Bootstrap classes. */
 .block { overflow-wrap: break-word; }
 .block + .block { margin-top: 1.5rem; }
+.block + .row { margin-top: 0; }
 .block > :last-child { margin-bottom: 0; }
 .news-item + .news-item { margin-top: 1.25rem; }
 .article { overflow-wrap: break-word; }
