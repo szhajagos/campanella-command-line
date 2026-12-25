@@ -1,0 +1,7 @@
+{% if format == 'html' %}
+    {{ text|safe_html }}
+{% else %}
+    {% for paragraph in text|paragraphs %}
+        <p>{{ paragraph|nl2br }}</p>
+    {% endfor %}
+{% endif %}

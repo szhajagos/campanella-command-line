@@ -14,6 +14,18 @@ use Campanella\Command\UndoCommand;
 use Campanella\Console\ExecCommand;
 use Campanella\Console\MigrateCommand;
 use Campanella\Console\StatusCommand;
+use Campanella\Content\ArticleAddress;
+use Campanella\Content\ArticleCreateCommand;
+use Campanella\Content\ArticleListCommand;
+use Campanella\Content\ArticlePublishCommand;
+use Campanella\Content\ArticleRemoveCommand;
+use Campanella\Content\ArticleRenameCommand;
+use Campanella\Content\ArticleRestoreCommand;
+use Campanella\Content\ArticleRevisionsCommand;
+use Campanella\Content\Articles;
+use Campanella\Content\ArticleSetCommand;
+use Campanella\Content\ArticleShowCommand;
+use Campanella\Content\ArticleUnpublishCommand;
 use Campanella\Database\ConnectionFactory;
 use Campanella\Database\Migrations;
 use Campanella\Http\FrontController;
@@ -30,12 +42,14 @@ use Campanella\Layout\Layouts;
 use Campanella\Layout\LayoutShowCommand;
 use Campanella\Layout\RegionAddCommand;
 use Campanella\Layout\RegionRemoveCommand;
+use Campanella\Routing\RouteBindCommand;
 use Campanella\Routing\RouteCreateCommand;
 use Campanella\Routing\RouteListCommand;
 use Campanella\Routing\RouteOptions;
 use Campanella\Routing\RouteRemoveCommand;
 use Campanella\Routing\Routes;
 use Campanella\Routing\RouteSetCommand;
+use Campanella\Routing\RouteUnbindCommand;
 use Campanella\Site\ConfigListCommand;
 use Campanella\Site\ConfigResetCommand;
 use Campanella\Site\ConfigSetCommand;
@@ -56,6 +70,8 @@ final readonly class Kernel
     private Settings $settings;
     private Layouts $layouts;
     private Routes $routes;
+    private Articles $articles;
+    private ArticleAddress $articleAddress;
     private Templates $templates;
     private SystemStatus $status;
 
@@ -68,6 +84,8 @@ final readonly class Kernel
         $this->settings = new Settings($this->connection);
         $this->layouts = new Layouts($this->connection);
         $this->routes = new Routes($this->connection);
+        $this->articles = new Articles($this->connection);
+        $this->articleAddress = new ArticleAddress($this->routes);
         $this->templates = new Templates($projectRoot . '/templates');
     }
 
@@ -99,6 +117,8 @@ final readonly class Kernel
         return new FrontController(
             $this->routes,
             $this->layouts,
+            $this->articles,
+            $this->articleAddress,
             $this->settings,
             $this->templates,
             $this->status,
@@ -132,12 +152,24 @@ final readonly class Kernel
             new ColumnSetCommand($this->layouts),
             new ColumnRemoveCommand($this->layouts),
             new BlockCreateCommand($this->layouts),
-            new BlockSetCommand(),
-            new BlockRemoveCommand(),
+            new BlockSetCommand($this->layouts),
+            new BlockRemoveCommand($this->layouts, $this->routes),
             new RouteListCommand($this->routes),
             new RouteCreateCommand($routeOptions),
-            new RouteSetCommand($routeOptions),
+            new RouteSetCommand($routeOptions, $this->routes, $this->layouts),
+            new RouteBindCommand($this->routes, $this->layouts),
+            new RouteUnbindCommand($this->routes),
             new RouteRemoveCommand(),
+            new ArticleListCommand($this->articles),
+            new ArticleShowCommand($this->articles),
+            new ArticleRevisionsCommand($this->articles),
+            new ArticleCreateCommand($this->articles),
+            new ArticleSetCommand($this->articles),
+            new ArticleRestoreCommand($this->articles),
+            new ArticlePublishCommand($this->articles, $this->articleAddress),
+            new ArticleUnpublishCommand($this->articles),
+            new ArticleRenameCommand($this->articles),
+            new ArticleRemoveCommand($this->articles),
         );
 
         return $registry;

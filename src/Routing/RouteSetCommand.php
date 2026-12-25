@@ -12,10 +12,11 @@ use Campanella\Command\Definition;
 use Campanella\Command\Outcome;
 use Campanella\Command\Parameter;
 use Campanella\Command\ParameterType;
+use Campanella\Layout\Layouts;
 
 final readonly class RouteSetCommand implements Command
 {
-    public function __construct(private RouteOptions $options) {}
+    public function __construct(private RouteOptions $options, private Routes $routes, private Layouts $layouts) {}
 
     public function definition(): Definition
     {
@@ -29,13 +30,14 @@ final readonly class RouteSetCommand implements Command
 
     public function execute(Arguments $arguments, Context $context): Outcome
     {
-        $path = $arguments->text('path');
-        if (!$context->changes->exists('route', ['path' => $path])) {
-            throw new CommandError(\sprintf('There is no route for %s.', $path));
-        }
+        $route = $this->routes->get($arguments->text('path'));
+        $path = $route->pattern->path;
         $options = $this->options->given($arguments);
         if ($options === []) {
             throw new CommandError('Give at least one of layout, template and title.');
+        }
+        if (isset($options['layout']) && $route->selection !== null) {
+            $this->layouts->get($options['layout'])->requireContentBlock();
         }
         $context->changes->put('route', ['path' => $path], $options);
 

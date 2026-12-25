@@ -24,6 +24,9 @@ final readonly class PathPattern
     /** The pattern without the names of its variables; two routes with the same shape would collide. */
     public string $shape;
 
+    /** @var list<string> */
+    public array $variables;
+
     public function __construct(public string $path)
     {
         $segment = '(?:[a-z0-9][a-z0-9_-]*|\{[a-z][a-z0-9_]*\})';
@@ -45,6 +48,7 @@ final readonly class PathPattern
             throw new CommandError('A variable can appear only once in an address.');
         }
 
+        $this->variables = $variables[1];
         $this->shape = (string) preg_replace('~\{[^}]+\}~', '{}', $path);
     }
 
@@ -69,6 +73,20 @@ final readonly class PathPattern
         }
 
         return $variables;
+    }
+
+    /**
+     * The address with these values in the place of the variables.
+     *
+     * @param array<string, string> $values
+     */
+    public function fill(array $values): string
+    {
+        return (string) preg_replace_callback(
+            '~\{([^}]+)\}~',
+            static fn(array $match): string => rawurlencode($values[$match[1]] ?? throw new \LogicException(\sprintf('The variable "%s" has no value.', $match[1]))),
+            $this->path,
+        );
     }
 
     /**

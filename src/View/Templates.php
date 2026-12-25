@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Campanella\View;
 
-use Campanella\Layout\Block;
 use Campanella\Layout\BlockContent;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
@@ -35,7 +34,7 @@ final readonly class Templates
         $this->twig = new Environment(new FilesystemLoader($directory), ['strict_variables' => true]);
         $this->twig->addFilter(new TwigFilter(
             'safe_html',
-            static fn(Block $block): string => $sanitizer->sanitize($block->content),
+            static fn(string $html): string => $sanitizer->sanitize($html),
             ['is_safe' => ['html']],
         ));
         $this->twig->addFilter(new TwigFilter(

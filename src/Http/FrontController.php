@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Campanella\Http;
 
+use Campanella\Content\ArticleAddress;
+use Campanella\Content\Articles;
+use Campanella\Content\ContentQuery;
 use Campanella\Core\SystemStatus;
 use Campanella\Core\Version;
 use Campanella\Layout\Layouts;
@@ -26,6 +29,8 @@ final readonly class FrontController
     public function __construct(
         private Routes $routes,
         private Layouts $layouts,
+        private Articles $articles,
+        private ArticleAddress $address,
         private Settings $settings,
         private Templates $templates,
         private SystemStatus $status,
@@ -46,7 +51,7 @@ final readonly class FrontController
         try {
             $match = $this->routes->match($address);
             if ($match !== null) {
-                return $this->page($match);
+                return $this->page($match) ?? $this->notFound();
             }
 
             $withoutSlash = rtrim($address, '/');
@@ -66,15 +71,44 @@ final readonly class FrontController
         }
 
         // A new installation has no start page yet.
-        return $address === '/' ? $this->status($request) : $this->text('Page not found.', Response::HTTP_NOT_FOUND);
+        return $address === '/' ? $this->status($request) : $this->notFound();
     }
 
-    private function page(RouteMatch $match): Response
+    private function notFound(): Response
     {
+        return $this->text('Page not found.', Response::HTTP_NOT_FOUND);
+    }
+
+    /**
+     * @return Response|null null if the address belongs to an article that visitors cannot see
+     */
+    private function page(RouteMatch $match): ?Response
+    {
+        $selection = $match->route->selection;
+        $article = null;
+        if ($selection?->query === ContentQuery::Article) {
+            $article = $this->articles->published($match->variables['slug']);
+            if ($article === null) {
+                return null;
+            }
+        }
+
+        $layout = $this->layouts->get($match->route->layout);
+        $lists = [];
+        foreach ($layout->blocks() as $block) {
+            if ($block->selection?->limit !== null) {
+                $lists[$block->id] = $this->articles->latestNews($block->selection->limit);
+            }
+        }
+
         $html = $this->templates->render($match->route->template, [
-            'layout' => $this->layouts->get($match->route->layout),
+            'layout' => $layout,
             'settings' => $this->settings->all(),
-            'title' => $match->route->title,
+            'title' => $article->item->title ?? $match->route->title,
+            'article' => $article,
+            'news' => $selection?->limit === null ? null : $this->articles->latestNews($selection->limit),
+            'lists' => $lists,
+            'article_pattern' => $this->address->route()?->pattern,
             'variables' => $match->variables,
         ]);
 

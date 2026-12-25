@@ -6,4 +6,7 @@
 .block { overflow-wrap: break-word; }
 .block + .block { margin-top: 1.5rem; }
 .block > :last-child { margin-bottom: 0; }
+.news-item + .news-item { margin-top: 1.25rem; }
+.article { overflow-wrap: break-word; }
+.article > :last-child { margin-bottom: 0; }
 .block img { max-width: 100%; height: auto; }

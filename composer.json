@@ -12,6 +12,7 @@
         "symfony/dotenv": "^7.4",
         "symfony/html-sanitizer": "^7.4",
         "symfony/http-foundation": "^7.4",
+        "symfony/string": "^7.4 || ^8.0",
         "twig/twig": "^3"
     },
     "autoload": {

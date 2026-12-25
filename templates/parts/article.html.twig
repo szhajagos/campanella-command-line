@@ -1,0 +1,8 @@
+<article class="article">
+    <h1>{{ article.item.title }}</h1>
+    <p>{% include 'parts/time.html.twig' with {time: article.item.publishedAt, settings} only %}</p>
+    {% if article.item.lead %}
+        <p class="lead">{{ article.item.lead|nl2br }}</p>
+    {% endif %}
+    {% include 'parts/formatted.html.twig' with {format: article.format.value, text: article.body} only %}
+</article>

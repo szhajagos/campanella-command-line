@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: the command bus, the command log, layouts and routes exist; the rest is planned.
+> Status: the command bus, the command log, layouts, routes and articles exist; the rest is planned.
 
 ## Principle: everything is a command
 
@@ -74,8 +74,8 @@ Some first segments, such as `docs`, `admin` and `mcp`, are reserved and cannot 
 | Area | Entities |
 |---|---|
 | Layout | layouts, regions, columns, blocks |
-| Routing | routes (URL pattern, template, content query) |
-| Content | content items, revisions, sources, stories |
+| Routing | routes (URL pattern, layout, template, content query) |
+| Content | articles, revisions, sources, stories |
 | Navigation | menus, menu items |
 | Taxonomy | tags |
 | Access | users, roles, permissions, access tokens |

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Campanella\Routing;
 
+use Campanella\Command\CommandError;
+use Campanella\Content\Selection;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -18,15 +20,30 @@ final readonly class Routes
      */
     public function all(): array
     {
-        /** @var list<array{path: string, layout: string, template: string, title: string}> $rows */
-        $rows = $this->connection->fetchAllAssociative('SELECT path, layout, template, title FROM route');
+        /** @var list<array{path: string, layout: string, template: string, title: string, content_query: string|null, content_limit: int|null}> $rows */
+        $rows = $this->connection->fetchAllAssociative('SELECT path, layout, template, title, content_query, content_limit FROM route');
         $routes = array_map(
-            static fn(array $row): Route => new Route(new PathPattern($row['path']), $row['layout'], $row['template'], $row['title']),
+            static fn(array $row): Route => new Route(
+                new PathPattern($row['path']),
+                $row['layout'],
+                $row['template'],
+                $row['title'],
+                Selection::fromColumns($row['content_query'], $row['content_limit']),
+            ),
             $rows,
         );
         usort($routes, static fn(Route $a, Route $b): int => PathPattern::compare($a->pattern, $b->pattern));
 
         return $routes;
+    }
+
+    /**
+     * @throws CommandError when it does not exist
+     */
+    public function get(string $path): Route
+    {
+        return array_find($this->all(), static fn(Route $route): bool => $route->pattern->path === $path)
+            ?? throw new CommandError(\sprintf('There is no route for %s.', $path));
     }
 
     public function match(string $address): ?RouteMatch

@@ -1,11 +1,15 @@
 {% for block in blocks %}
     <div class="block block-{{ block.type.value }}">
-        {% if block.type.value == 'html' %}
-            {{ block|safe_html }}
+        {% if block.type.value == 'list' %}
+            {% include 'parts/news.html.twig' with {items: page.lists[block.id], compact: true, article_pattern: page.article_pattern, settings: page.settings} only %}
+        {% elseif block.type.value == 'content' %}
+            {% if page.article %}
+                {% include 'parts/article.html.twig' with {article: page.article, settings: page.settings} only %}
+            {% elseif page.news is not null %}
+                {% include 'parts/news.html.twig' with {items: page.news, compact: false, article_pattern: page.article_pattern, settings: page.settings} only %}
+            {% endif %}
         {% else %}
-            {% for paragraph in block.content|paragraphs %}
-                <p>{{ paragraph|nl2br }}</p>
-            {% endfor %}
+            {% include 'parts/formatted.html.twig' with {format: block.type.value, text: block.content} only %}
         {% endif %}
     </div>
 {% endfor %}

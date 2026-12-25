@@ -9,7 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Articles with revisions (`article …` commands). Edits stay invisible to visitors until they are published, and writing and publishing are separate permissions.
+- News lists: `route bind` decides what an address shows, `list` blocks show the latest news anywhere, and the `content` block marks the place of the article or list that belongs to the address.
+- Settings for the time zone and the date format of the site.
+
 ### Changed
+
+- This version changes the database schema; run `bin/campanella database:migrate`. Commands on blocks and routes that ran before it can no longer be undone.
 
 ### Deprecated
 

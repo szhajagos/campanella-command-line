@@ -6,7 +6,7 @@ Every change to a site — adding a column to a layout region, placing a block, 
 
 A built-in **AI user** can sign in to the system like any other user. Depending on the permissions granted by the administrator, it can write and publish content, tag related stories, build menus, promote important news to the front page, and create timelines or infographics.
 
-> **Status:** version 0.1, not usable as a complete CMS yet. The command bus with its log, dry run and undo, layouts, blocks and routes work; articles and other content are next. See [ROADMAP.md](ROADMAP.md).
+> **Status:** after version 0.1, not usable as a complete CMS yet. The command bus with its log, dry run and undo, layouts, blocks and routes work; so do articles with revisions and news lists. Tags, menus and batch scripts are next. See [ROADMAP.md](ROADMAP.md).
 
 ## Key ideas
 
@@ -52,7 +52,7 @@ The site is at <http://localhost:8110>. To build a page, follow [A first page](d
 
 - Symfony components (Console and others) via Composer
 - Doctrine DBAL and Doctrine Migrations for the database
-- Twig templates (planned)
+- Twig templates, styled with Bootstrap 5.3
 
 ## Documentation
 

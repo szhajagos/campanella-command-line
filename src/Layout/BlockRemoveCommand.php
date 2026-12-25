@@ -12,9 +12,13 @@ use Campanella\Command\Definition;
 use Campanella\Command\Outcome;
 use Campanella\Command\Parameter;
 use Campanella\Command\ParameterType;
+use Campanella\Routing\Route;
+use Campanella\Routing\Routes;
 
-final class BlockRemoveCommand implements Command
+final readonly class BlockRemoveCommand implements Command
 {
+    public function __construct(private Layouts $layouts, private Routes $routes) {}
+
     public function definition(): Definition
     {
         return new Definition('block.remove', 'block remove {id}', 'Removes a block', 'layout.edit', [
@@ -25,8 +29,15 @@ final class BlockRemoveCommand implements Command
     public function execute(Arguments $arguments, Context $context): Outcome
     {
         $id = $arguments->integer('id');
-        if (!$context->changes->exists('block', ['id' => $id])) {
-            throw new CommandError(\sprintf('There is no block with the id %d.', $id));
+        $layout = $this->layouts->withBlock($id);
+        if ($layout->block($id)->type === BlockType::Content) {
+            $user = array_find(
+                $this->routes->all(),
+                static fn(Route $route): bool => $route->layout === $layout->name && $route->selection !== null,
+            );
+            if ($user !== null) {
+                throw new CommandError(\sprintf('%s needs this block for its content. First: route unbind %1$s', $user->pattern->path));
+            }
         }
         $context->changes->delete('block', ['id' => $id]);
 

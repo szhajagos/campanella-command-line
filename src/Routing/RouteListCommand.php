@@ -26,6 +26,7 @@ final readonly class RouteListCommand implements Command
             'layout' => $route->layout,
             'template' => $route->template,
             'title' => $route->title,
+            'shows' => $route->selection?->describe() ?? '',
         ], $this->routes->all());
 
         return new Outcome($rows === [] ? 'There are no routes yet. Try: route create / layout=home' : '', $rows);

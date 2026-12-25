@@ -11,4 +11,10 @@ enum BlockType: string
 
     /** HTML; unsafe parts such as scripts are removed when it is shown. */
     case Html = 'html';
+
+    /** A list of articles, chosen with show and limit. */
+    case List = 'list';
+
+    /** The place of what the address itself shows, see "route bind". */
+    case Content = 'content';
 }

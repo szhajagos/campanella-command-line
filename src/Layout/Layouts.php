@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Campanella\Layout;
 
 use Campanella\Command\CommandError;
+use Campanella\Content\Selection;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -45,16 +46,21 @@ final readonly class Layouts
              WHERE r.layout = ? ORDER BY c.position, c.id',
             [$name],
         );
-        /** @var list<array{id: int, region_id: int, column_id: int|null, type: string, content: string}> $blocks */
+        /** @var list<array{id: int, region_id: int, column_id: int|null, type: string, content: string, content_query: string|null, content_limit: int|null}> $blocks */
         $blocks = $this->connection->fetchAllAssociative(
-            'SELECT b.id, b.region_id, b.column_id, b.type, b.content FROM block b JOIN region r ON r.id = b.region_id
+            'SELECT b.id, b.region_id, b.column_id, b.type, b.content, b.content_query, b.content_limit FROM block b JOIN region r ON r.id = b.region_id
              WHERE r.layout = ? ORDER BY b.position, b.id',
             [$name],
         );
 
         $regionBlocks = $columnBlocks = $regionColumns = [];
         foreach ($blocks as $row) {
-            $block = new Block($row['id'], BlockType::from($row['type']), $row['content']);
+            $block = new Block(
+                $row['id'],
+                BlockType::from($row['type']),
+                $row['content'],
+                Selection::fromColumns($row['content_query'], $row['content_limit']),
+            );
             if ($row['column_id'] === null) {
                 $regionBlocks[$row['region_id']][] = $block;
             } else {
@@ -96,6 +102,19 @@ final readonly class Layouts
                 implode(', ', $names),
             )),
         };
+    }
+
+    /**
+     * @throws CommandError when the block does not exist
+     */
+    public function withBlock(int $id): Layout
+    {
+        /** @var string|false $name */
+        $name = $this->connection->fetchOne('SELECT r.layout FROM block b JOIN region r ON r.id = b.region_id WHERE b.id = ?', [$id]);
+
+        return $name === false
+            ? throw new CommandError(\sprintf('There is no block with the id %d.', $id))
+            : $this->get($name);
     }
 
     /**

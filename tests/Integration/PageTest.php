@@ -88,7 +88,7 @@ final class PageTest extends SiteTestCase
 
         $this->send('route set /news/{slug} title=News');
         self::assertSame(
-            [['path' => '/news/{slug}', 'layout' => 'home', 'template' => 'page', 'title' => 'News']],
+            [['path' => '/news/{slug}', 'layout' => 'home', 'template' => 'page', 'title' => 'News', 'shows' => '']],
             $this->send('route list')->outcome->rows,
         );
         $this->send('route remove /news/{slug}');

@@ -14,6 +14,7 @@
   - [0004 Libraries of the core](developer/adr/0004-core-libraries.md)
   - [0005 Undo from recorded changes](developer/adr/0005-undo-from-recorded-changes.md)
   - [0006 Bootstrap for the look of the pages](developer/adr/0006-bootstrap.md)
+  - [0007 Articles, revisions and content queries](developer/adr/0007-articles-and-content-queries.md)
 
 ## Guide
 

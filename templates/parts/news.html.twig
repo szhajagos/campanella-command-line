@@ -1,0 +1,15 @@
+{% for item in items %}
+    <article class="news-item">
+        <h2 class="{{ compact ? 'h6' : 'h4' }} mb-1">
+            {%- if article_pattern -%}
+                <a class="link-body-emphasis link-underline-opacity-0 link-underline-opacity-100-hover" href="{{ article_pattern.fill({slug: item.slug}) }}">{{ item.title }}</a>
+            {%- else -%}
+                {{ item.title }}
+            {%- endif -%}
+        </h2>
+        {% include 'parts/time.html.twig' with {time: item.publishedAt, settings} only %}
+        {% if item.lead and not compact %}
+            <p class="mt-1 mb-0">{{ item.lead|nl2br }}</p>
+        {% endif %}
+    </article>
+{% endfor %}
