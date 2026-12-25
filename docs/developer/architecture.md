@@ -38,9 +38,9 @@ A batch script runs inside one database transaction: either all commands succeed
 - **PHP 8.4.** Property hooks and asymmetric visibility are useful for a clean domain model.
 - **Composer** with **Symfony components** (Console, and others as needed).
 - **Twig** for templates.
-- **Doctrine DBAL** or PDO for database access.
-- **MariaDB 11.4** as the primary database; SQLite may be used for tests.
-- Versioned database migrations.
+- **Doctrine DBAL** for database access.
+- **MariaDB 11.4** as the only supported database; the tests run on MariaDB, too.
+- **Doctrine Migrations** for versioned schema changes (see [ADR 0004](adr/0004-core-libraries.md)).
 - **MCP:** the official PHP MCP SDK with the Streamable HTTP transport (see [AI user](ai-user.md)).
 
 ## Deployment
@@ -53,7 +53,9 @@ Campanella must run on shared hosting where the web root cannot be changed. The 
 - forward the `Authorization` header to PHP,
 - keep `/.well-known/` reachable (certificates and OAuth discovery).
 
-A Docker setup for development will include a hosting simulation to test these rules locally.
+The Docker development environment simulates this hosting, and automated tests check the rules (see [Development setup](development-setup.md)). `/mcp` is answered by the front controller, `public/index.php`, once the endpoint exists.
+
+The names of the internal folders (`src`, `docs`, `tests` and so on) are reserved and cannot be used as page addresses at the top level.
 
 ## Main data model (first draft)
 

@@ -1,0 +1,27 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Campanella\Core\InvalidConfiguration;
+use Campanella\Core\Kernel;
+
+if (\PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+$root = dirname(__DIR__);
+if (!is_file($root . '/vendor/autoload.php')) {
+    fwrite(\STDERR, "The PHP packages are missing. Run: composer install\n");
+    exit(1);
+}
+require $root . '/vendor/autoload.php';
+
+try {
+    $kernel = new Kernel($root);
+} catch (InvalidConfiguration $exception) {
+    fwrite(\STDERR, 'Configuration error: ' . $exception->getMessage() . "\n");
+    exit(1);
+}
+
+exit($kernel->console()->run());

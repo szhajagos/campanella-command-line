@@ -11,7 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Project planning documents: README, ROADMAP, CHANGELOG and LICENSE.
 - Initial developer documentation: architecture, command language and AI user concepts.
-- Architecture decision records 0001–0003.
+- Architecture decision records 0001–0004.
+- Project skeleton with Composer, coding standard, static analysis, tests and continuous integration.
+- Docker development environment that simulates shared hosting: the project root is the web root and `.htaccess` is active.
+- `bin/campanella` command-line tool with `system:status` and `database:migrate` (with `--dry-run`).
+- Configuration from environment variables or a `.env` file.
+- MariaDB connection and versioned migrations.
 
 ### Changed
 
@@ -22,3 +27,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 ### Security
+
+- `.htaccess` rules make only the contents of `public/` reachable from the web.

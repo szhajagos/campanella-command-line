@@ -1,0 +1,21 @@
+# The web-facing part of Campanella. The root .htaccess sends every request here.
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+DirectorySlash Off
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # The public/ folder must not appear in addresses.
+    RewriteCond %{THE_REQUEST} \s/+public[/?\s]
+    RewriteRule ^ - [R=404,L]
+
+    # Apache does not hand the Authorization header to PHP by itself.
+    RewriteCond %{HTTP:Authorization} .+
+    RewriteRule ^ - [E=HTTP_AUTHORIZATION:%0]
+
+    # Existing files (images, stylesheets) are served directly,
+    # everything else goes to the front controller.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>

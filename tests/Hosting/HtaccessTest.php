@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Campanella\Tests\Hosting;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Sends real requests to the hosting simulation, where the project root is the web root.
+ */
+final class HtaccessTest extends TestCase
+{
+    public function testTheStartPageIsReachable(): void
+    {
+        [$status, $body] = $this->get('/');
+
+        self::assertSame(200, $status);
+        self::assertStringContainsString('Campanella command-line is running.', $body);
+    }
+
+    public function testTheAuthorizationHeaderReachesPhp(): void
+    {
+        [, $body] = $this->get('/', ['Authorization: Bearer example']);
+
+        self::assertStringContainsString('Authorization header: received', $body);
+    }
+
+    #[DataProvider('frontControllerPaths')]
+    public function testUnknownAddressesReachTheFrontController(string $path): void
+    {
+        self::assertSame([404, 'Page not found.'], $this->get($path));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function frontControllerPaths(): iterable
+    {
+        foreach (['/news/example', '/mcp', '/.well-known/oauth-authorization-server'] as $path) {
+            yield $path => [$path];
+        }
+    }
+
+    #[DataProvider('protectedPaths')]
+    public function testInternalFilesAreNotServed(string $path): void
+    {
+        [$status, $body] = $this->get($path);
+
+        self::assertContains($status, [403, 404]);
+        self::assertStringNotContainsString('Page not found.', $body, 'Apache itself must refuse the request.');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function protectedPaths(): iterable
+    {
+        $paths = [
+            '/.env', '/.env.example', '/.git/config', '/.htaccess', '/composer.json', '/composer.lock', '/compose.yaml',
+            '/README.md', '/LICENSE', '/phpunit.dist.xml', '/phpstan.dist.neon', '/bin/campanella',
+            '/src/', '/src/Core/Kernel.php', '/vendor/autoload.php', '/vendor/composer/installed.json',
+            '/database/migrations/', '/docker/db/test-database.sql', '/docs/README.md', '/tests/Hosting/HtaccessTest.php',
+            '/public/', '/public/index.php', '/%73rc/Core/Kernel.php', '//src/Core/Kernel.php',
+        ];
+        foreach ($paths as $path) {
+            yield $path => [$path];
+        }
+    }
+
+    /**
+     * @param list<string> $headers
+     *
+     * @return array{int, string}
+     */
+    private function get(string $path, array $headers = []): array
+    {
+        $base = getenv('HOSTING_URL') ?: 'http://localhost';
+        $context = stream_context_create(['http' => [
+            'header' => $headers,
+            'ignore_errors' => true,
+            'follow_location' => 0,
+            'timeout' => 10,
+        ]]);
+        $body = file_get_contents($base . $path, false, $context);
+        self::assertIsString($body, 'The web server does not answer.');
+        $statusLine = (http_get_last_response_headers() ?? [])[0] ?? '';
+        $status = (int) (explode(' ', $statusLine)[1] ?? 0);
+        self::assertGreaterThan(0, $status);
+
+        return [$status, $body];
+    }
+}

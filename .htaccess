@@ -1,0 +1,31 @@
+# Campanella command-line: protection for shared hosting with a fixed web root.
+#
+# The whole project is uploaded to public_html. Only the contents of public/
+# are reachable from outside. Requires Apache 2.4 with mod_rewrite.
+
+Options -Indexes -MultiViews
+
+# Internal folders. This works without mod_rewrite, too.
+RedirectMatch 404 ^/(src|vendor|config|database|docker|docs|tests|templates|bin|var|\.git|\.github)(/|$)
+
+# Hidden files (except /.well-known), dependency lists, documentation,
+# configuration, scripts, logs and backups.
+<FilesMatch "(^\.(?!well-known$)|^LICENSE$|^composer\.(json|lock)$|^Dockerfile$|\.(sql|md|ya?ml|lock|dist|dist\.[a-z]+|neon|ccl|example|log|bak|old|sh|ini|conf)$)">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Certificate validation files are served as they are.
+    RewriteRule ^\.well-known/acme-challenge/ - [L]
+
+    # Everything else is answered from public/.
+    RewriteCond %{REQUEST_URI} !(^|/)public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Without mod_rewrite nothing can be routed safely, so refuse everything.
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

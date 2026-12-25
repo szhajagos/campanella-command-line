@@ -5,3 +5,6 @@
 .idea/
 .vscode/
 *.log
+/.php-cs-fixer.cache
+/.phpunit.cache/
+/compose.override.yaml

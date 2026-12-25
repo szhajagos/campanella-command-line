@@ -18,13 +18,13 @@ This document collects the plans for Campanella command-line. Versions follow [S
 
 ## 0.1 — Core and command bus
 
-- [ ] Project skeleton, Composer setup, coding standards, CI (tests, static analysis)
-- [ ] Docker development environment with a hosting simulation (project root as web root, `.htaccess` active)
+- [x] Project skeleton, Composer setup, coding standards, CI (tests, static analysis)
+- [x] Docker development environment with a hosting simulation (project root as web root, `.htaccess` active)
 - [ ] Deployment to shared hosting with a fixed `public_html`: `.htaccess` blocks `src/`, `vendor/`, `config/`, database files and hidden files, and forwards the `Authorization` header to PHP
-- [ ] Configuration and database connection, versioned migrations
+- [x] Configuration and database connection, versioned migrations
 - [ ] Command bus: parse, validate, execute
 - [ ] Command log (audit trail) with dry run and undo
-- [ ] `bin/campanella` CLI entry point
+- [x] `bin/campanella` CLI entry point
 - [ ] Layouts, regions, columns and blocks
 - [ ] Routes: URL patterns bound to templates and content queries
 

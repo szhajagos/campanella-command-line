@@ -1,0 +1,55 @@
+# Development environment. The passwords below are for local use only:
+# every port is bound to this computer and the database has no port at all.
+name: campanella
+
+services:
+  web:
+    build: ./docker/web
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8110}:80"
+    volumes:
+      - ./:/var/www/html
+    environment:
+      APP_ENV: dev
+      APP_DEBUG: "1"
+      DB_HOST: db
+      DB_NAME: campanella
+      DB_USER: campanella
+      DB_PASSWORD: campanella
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11.4
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_uca1400_ai_ci"]
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: campanella
+      MARIADB_USER: campanella
+      MARIADB_PASSWORD: campanella
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./docker/db/test-database.sql:/docker-entrypoint-initdb.d/test-database.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  # Installs PHP packages: docker compose run --rm composer install
+  composer:
+    image: composer:2
+    profiles: ["tools"]
+    volumes:
+      - ./:/app
+
+  # Database browser: docker compose --profile tools up -d adminer
+  adminer:
+    image: adminer:5
+    profiles: ["tools"]
+    ports:
+      - "127.0.0.1:${ADMINER_PORT:-8111}:8080"
+
+volumes:
+  db_data:

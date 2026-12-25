@@ -6,7 +6,7 @@ Every change to a site — adding a column to a layout region, placing a block, 
 
 A built-in **AI user** can sign in to the system like any other user. Depending on the permissions granted by the administrator, it can write and publish content, tag related stories, build menus, promote important news to the front page, and create timelines or infographics.
 
-> **Status:** planning phase. No code has been written yet. See [ROADMAP.md](ROADMAP.md).
+> **Status:** early development, not usable as a CMS yet. The project skeleton, the development environment and the database connection are in place; the command bus is next. See [ROADMAP.md](ROADMAP.md).
 
 ## Key ideas
 
@@ -25,18 +25,33 @@ route create /news/{slug} template=article
 route bind / show=latest-news limit=10
 ```
 
-## Requirements (planned)
+## Try the development version
+
+With Docker installed:
+
+```
+git clone https://github.com/szhajagos/campanella-command-line.git
+cd campanella-command-line
+docker compose run --rm composer install
+docker compose up -d --build --wait
+docker compose exec web bin/campanella system:status
+```
+
+The site is at <http://localhost:8110>. See [Development setup](docs/developer/development-setup.md) for details.
+
+## Requirements
 
 - PHP 8.4
-- MariaDB 11.4 (or compatible MySQL)
+- MariaDB 11.4
+- Apache 2.4 with `mod_rewrite`
 - Composer
 - HTTPS hosting reachable from the internet (for the AI connector)
 
 ## Technology
 
 - Symfony components (Console and others) via Composer
-- Twig templates
-- Doctrine DBAL / PDO for database access
+- Doctrine DBAL and Doctrine Migrations for the database
+- Twig templates (planned)
 
 ## Documentation
 

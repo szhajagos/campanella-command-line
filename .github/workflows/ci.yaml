@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install PHP packages
+        run: docker compose run --rm composer install --no-interaction --no-progress
+      - name: Start the development environment
+        run: docker compose up -d --build --wait
+      - name: Check the installation
+        run: docker compose exec -T web bin/campanella system:status
+      - name: Coding standard
+        run: docker compose exec -T web composer cs
+      - name: Static analysis
+        run: docker compose exec -T web composer stan
+      - name: Tests
+        run: docker compose exec -T web composer test
+      - name: Known vulnerabilities
+        run: docker compose run --rm composer audit
+      - name: Server log
+        if: failure()
+        run: docker compose logs
