@@ -23,6 +23,11 @@ RedirectMatch 404 ^/(src|vendor|config|database|docker|docs|tests|templates|bin|
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # The request was already refused, for example by a security filter of the hosting,
+    # and this is only the lookup of its error page. It must not reach PHP.
+    RewriteCond %{ENV:REDIRECT_STATUS} ^[45]
+    RewriteRule ^ - [L]
+
     # Certificate validation files are served as they are.
     RewriteRule ^\.well-known/acme-challenge/ - [L]
 

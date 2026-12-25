@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Requests refused by `.htaccess` no longer reach PHP on hosting that sets its own error pages, such as cPanel.
+- Requests refused by `.htaccess` or by a security filter of the hosting no longer reach PHP on hosting that sets its own error pages, such as cPanel.
 
 ### Security
 
