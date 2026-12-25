@@ -29,7 +29,7 @@ This document collects the plans for Campanella command-line. Versions follow [S
 - [x] Layouts, regions, columns and blocks
 - [x] Routes: URL patterns bound to layouts and templates
 
-## 0.2 — Content and templates
+## 0.2 — Content and templates (done, 2026-12-25)
 
 - [x] Content items (articles) with revisions
 - [x] Content queries for routes and blocks (`route bind / show=latest-news limit=10`)

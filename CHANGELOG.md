@@ -9,18 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Articles with revisions (`article …` commands). Edits stay invisible to visitors until they are published, and writing and publishing are separate permissions.
-- News lists: `route bind` decides what an address shows, `list` blocks show the latest news anywhere, and the `content` block marks the place of the article or list that belongs to the address.
-- Tags (`tag …`, `article tag`), tag pages, and news lists limited to a tag.
-- Menus (`menu …` commands) and blocks that show them.
-- Regions, columns and blocks can be moved.
-- Batch scripts with variables: `bin/campanella run <file>` runs all commands in one transaction, with `--dry-run`, and `undo` reverses the script as a whole.
-- Example script that builds a small news portal.
-- Settings for the time zone and the date format of the site.
-
 ### Changed
-
-- This version changes the database schema; run `bin/campanella database:migrate`. Commands on blocks and routes that ran before it can no longer be undone.
 
 ### Deprecated
 
@@ -29,6 +18,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 ### Security
+
+## [0.2.0] - 2026-12-25
+
+### Added
+
+- Articles with revisions (`article …` commands). Edits stay invisible to visitors until they are published, and writing and publishing are separate permissions.
+- News lists: `route bind` decides what an address shows, `list` blocks show the latest news anywhere, and the `content` block marks the place of the article or list that belongs to the address.
+- Tags (`tag …`, `article tag`), tag pages, and news lists limited to a tag.
+- Menus (`menu …` commands) and blocks that show them.
+- Regions, columns and blocks can be moved.
+- Batch scripts with variables: `bin/campanella run <file>` runs all commands in one transaction, with `--dry-run`, and `undo` reverses the script as a whole.
+- Example script that builds a small news portal.
+- Architecture decision record 0007.
+- Settings for the time zone and the date format of the site.
+
+### Changed
+
+- This version changes the database schema; run `bin/campanella database:migrate`. Commands on blocks and routes that ran before it can no longer be undone.
 
 ## [0.1.0] - 2026-12-25
 
