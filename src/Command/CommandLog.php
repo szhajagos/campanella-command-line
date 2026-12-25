@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Campanella\Command;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 
 /**
  * The audit trail. It also holds what is needed to undo a command.
@@ -47,13 +49,29 @@ final readonly class CommandLog
     }
 
     /**
+     * Marks entries as one script, which can only be undone as a whole.
+     *
+     * @param list<int> $ids
+     */
+    public function joinScript(array $ids): void
+    {
+        if ($ids !== []) {
+            $this->connection->executeStatement(
+                'UPDATE command_log SET script_id = ? WHERE id IN (?)',
+                [$ids[0], $ids],
+                [ParameterType::INTEGER, ArrayParameterType::INTEGER],
+            );
+        }
+    }
+
+    /**
      * @return list<array<string, string|int>> newest first
      */
     public function latest(int $limit): array
     {
         /** @var list<array<string, string|int>> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            "SELECT id, DATE_FORMAT(executed_at, '%Y-%m-%d %H:%i:%s') AS time_utc, actor, source, command, arguments,
+            "SELECT id, DATE_FORMAT(executed_at, '%Y-%m-%d %H:%i:%s') AS time_utc, actor, source, COALESCE(script_id, '') AS script, command, arguments,
                     IF(undone = 1, 'undone', status) AS status, message
              FROM command_log ORDER BY id DESC LIMIT " . $limit,
         );
@@ -62,29 +80,33 @@ final readonly class CommandLog
     }
 
     /**
-     * Finds and locks the entry to undo: the given one, or the last that is still in effect.
+     * Finds and locks what to undo: the given entry, or the last that is still in effect.
+     * If it belongs to a script, the whole script.
+     *
+     * @return non-empty-list<LogEntry> newest first
      */
-    public function toUndo(?int $id): LogEntry
+    public function toUndo(?int $id): array
     {
-        $entry = $this->find('undone = 0' . ($id === null ? '' : ' AND id = ?') . ' ORDER BY id DESC', $id);
+        $entry = $this->find('undone = 0' . ($id === null ? '' : ' AND id = ?') . ' ORDER BY id DESC LIMIT 1', $id)[0]
+            ?? throw new CommandError($id === null ? 'There is nothing to undo.' : \sprintf('Entry %d cannot be undone.', $id));
 
-        return $entry ?? throw new CommandError(
-            $id === null ? 'There is nothing to undo.' : \sprintf('Entry %d cannot be undone.', $id),
-        );
+        return $this->script($entry, 'undone = 0 AND script_id = ? ORDER BY id DESC');
     }
 
     /**
-     * Finds and locks the entry to redo: the given one, or the one that was undone last.
+     * Finds and locks what to redo: the given entry, or the one that was undone last.
+     * If it belongs to a script, the whole script.
+     *
+     * @return non-empty-list<LogEntry> oldest first
      */
-    public function toRedo(?int $id): LogEntry
+    public function toRedo(?int $id): array
     {
-        $entry = $id === null
-            ? $this->find("undone = 1 ORDER BY (SELECT MAX(u.id) FROM command_log u WHERE u.target_id = command_log.id AND u.command = 'undo') DESC", null)
-            : $this->find('undone = 1 AND id = ?', $id);
+        $entry = ($id === null
+            ? $this->find("undone = 1 ORDER BY (SELECT MAX(u.id) FROM command_log u WHERE u.target_id = command_log.id AND u.command = 'undo') DESC LIMIT 1", null)
+            : $this->find('undone = 1 AND id = ?', $id))[0]
+            ?? throw new CommandError($id === null ? 'There is nothing to redo.' : \sprintf('Entry %d cannot be redone.', $id));
 
-        return $entry ?? throw new CommandError(
-            $id === null ? 'There is nothing to redo.' : \sprintf('Entry %d cannot be redone.', $id),
-        );
+        return $this->script($entry, 'undone = 1 AND script_id = ? ORDER BY id');
     }
 
     public function markUndone(int $id, bool $undone): void
@@ -92,21 +114,35 @@ final readonly class CommandLog
         $this->connection->executeStatement('UPDATE command_log SET undone = ? WHERE id = ?', [(int) $undone, $id]);
     }
 
-    private function find(string $condition, ?int $id): ?LogEntry
+    /**
+     * @return non-empty-list<LogEntry> the entry, or all of its script
+     */
+    private function script(LogEntry $entry, string $condition): array
     {
-        /** @var array{id: int, command: string, permission: string, message: string, changes: string}|false $row */
-        $row = $this->connection->fetchAssociative(
-            'SELECT id, command, permission, message, changes FROM command_log
-             WHERE ' . self::UNDOABLE . ' AND ' . $condition . ' LIMIT 1 FOR UPDATE',
+        $entries = $entry->scriptId === null ? [] : $this->find($condition, $entry->scriptId);
+
+        return $entries === [] ? [$entry] : $entries;
+    }
+
+    /**
+     * @return list<LogEntry>
+     */
+    private function find(string $condition, ?int $id): array
+    {
+        /** @var list<array{id: int, command: string, permission: string, message: string, changes: string, script_id: int|null}> $rows */
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT id, command, permission, message, changes, script_id FROM command_log
+             WHERE ' . self::UNDOABLE . ' AND ' . $condition . ' FOR UPDATE',
             $id === null ? [] : [$id],
         );
 
-        return $row === false ? null : new LogEntry(
+        return array_map(static fn(array $row): LogEntry => new LogEntry(
             $row['id'],
             $row['command'],
             $row['permission'],
             $row['message'],
             Change::listFromJson($row['changes']),
-        );
+            $row['script_id'],
+        ), $rows);
     }
 }

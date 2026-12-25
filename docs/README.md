@@ -7,6 +7,7 @@
 - [Architecture](developer/architecture.md)
 - [Command language](developer/command-language.md)
 - [AI user and MCP integration](developer/ai-user.md)
+- [Example script: a small news portal](examples/news-portal.ccl)
 - [Architecture decision records](developer/adr/)
   - [0001 Everything is a command](developer/adr/0001-everything-is-a-command.md)
   - [0002 AI integration through an MCP server](developer/adr/0002-ai-via-mcp-server.md)

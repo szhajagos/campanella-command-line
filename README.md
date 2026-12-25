@@ -6,7 +6,7 @@ Every change to a site — adding a column to a layout region, placing a block, 
 
 A built-in **AI user** can sign in to the system like any other user. Depending on the permissions granted by the administrator, it can write and publish content, tag related stories, build menus, promote important news to the front page, and create timelines or infographics.
 
-> **Status:** after version 0.1, not usable as a complete CMS yet. The command bus with its log, dry run and undo, layouts, blocks and routes work; so do articles with revisions and news lists. Tags, menus and batch scripts are next. See [ROADMAP.md](ROADMAP.md).
+> **Status:** after version 0.1, not usable as a complete CMS yet. The command bus with its log, dry run and undo, layouts, blocks and routes work; so do articles with revisions, news lists, tags, menus and batch scripts. Users and permissions are next. See [ROADMAP.md](ROADMAP.md).
 
 ## Key ideas
 
@@ -38,7 +38,13 @@ docker compose exec web bin/campanella exec config set site.name "Evening Bell"
 docker compose exec web bin/campanella exec undo
 ```
 
-The site is at <http://localhost:8110>. To build a page, follow [A first page](docs/developer/command-language.md#a-first-page). See [Development setup](docs/developer/development-setup.md) for details.
+The site is at <http://localhost:8110>. To get a small news portal, run the [example script](docs/examples/news-portal.ccl):
+
+```
+docker compose exec web bin/campanella run docs/examples/news-portal.ccl
+```
+
+To build a page yourself, follow [A first page](docs/developer/command-language.md#a-first-page). See [Development setup](docs/developer/development-setup.md) for details.
 
 ## Requirements
 

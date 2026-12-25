@@ -5,4 +5,17 @@
         <p class="lead">{{ article.item.lead|nl2br }}</p>
     {% endif %}
     {% include 'parts/formatted.html.twig' with {format: article.format.value, text: article.body} only %}
+    {% if article.tags %}
+        <ul class="list-inline small">
+            {% for tag in article.tags %}
+                <li class="list-inline-item">
+                    {%- if tag_pattern -%}
+                        <a href="{{ tag_pattern.fill({tag: tag.slug}) }}">{{ tag.name }}</a>
+                    {%- else -%}
+                        {{ tag.name }}
+                    {%- endif -%}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
 </article>

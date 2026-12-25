@@ -24,50 +24,95 @@ final readonly class CommandBus
      */
     public function dispatch(Invocation $invocation, Actor $actor, bool $dryRun = false): Execution
     {
-        try {
-            if (!$actor->can($invocation->definition->permission)) {
-                throw AccessDenied::missing($invocation->definition->permission);
-            }
-
-            return $this->execute($invocation, $actor, $dryRun);
-        } catch (CommandError $error) {
-            // Refused attempts belong to the audit trail, too.
-            if ($error instanceof AccessDenied || (!$dryRun && !$invocation->definition->readOnly)) {
-                $this->log->add($invocation, $actor, $error instanceof AccessDenied ? 'denied' : 'failed', $error->getMessage());
-            }
-
-            throw $error;
-        }
+        return $this->inTransaction($dryRun, fn(): Execution => $this->execute($invocation, $actor, $dryRun));
     }
 
-    private function execute(Invocation $invocation, Actor $actor, bool $dryRun): Execution
+    /**
+     * Runs all commands of a script, or none if one of them fails.
+     *
+     * @param list<ScriptStep> $steps
+     *
+     * @return list<Execution>
+     *
+     * @throws CommandError
+     */
+    public function dispatchScript(array $steps, Actor $actor, bool $dryRun = false): array
     {
-        $recorder = new ChangeRecorder($this->connection);
-        $logId = null;
+        return $this->inTransaction($dryRun, function () use ($steps, $actor, $dryRun): array {
+            $executions = [];
+            foreach ($steps as $step) {
+                try {
+                    $executions[] = $this->execute($step->invocation, $actor, $dryRun);
+                } catch (CommandFailed $failed) {
+                    throw new CommandFailed($failed->invocation, $failed->actor, $failed->reason, $step->line);
+                }
+            }
+            $this->log->joinScript(array_values(array_filter(array_column($executions, 'logId'))));
 
+            return $executions;
+        });
+    }
+
+    /**
+     * @template T
+     *
+     * @param \Closure(): T $run
+     *
+     * @return T
+     */
+    private function inTransaction(bool $dryRun, \Closure $run): mixed
+    {
         $this->connection->beginTransaction();
         try {
-            $outcome = $invocation->command->execute($invocation->arguments, new Context($actor, $recorder));
-
-            if ($invocation->definition->readOnly) {
-                if ($recorder->changes !== []) {
-                    throw new \LogicException(\sprintf('The read-only command "%s" changed data.', $invocation->definition->name));
-                }
-            } elseif (!$dryRun) {
-                $logId = $this->log->add($invocation, $actor, 'succeeded', $outcome->message, $recorder->changes, $outcome->targetId);
-            }
-
+            $result = $run();
             if ($dryRun) {
                 $this->connection->rollBack();
             } else {
                 $this->connection->commit();
             }
+
+            return $result;
         } catch (\Throwable $exception) {
             if ($this->connection->isTransactionActive()) {
                 $this->connection->rollBack();
             }
+            if (!$exception instanceof CommandFailed) {
+                throw $exception;
+            }
 
-            throw $exception;
+            // Refused attempts belong to the audit trail, too. Written after the rollback, which would remove it.
+            $denied = $exception->reason instanceof AccessDenied;
+            if ($denied || (!$dryRun && !$exception->invocation->definition->readOnly)) {
+                $this->log->add($exception->invocation, $exception->actor, $denied ? 'denied' : 'failed', $exception->reason->getMessage());
+            }
+
+            throw $exception->forUser();
+        }
+    }
+
+    /**
+     * @throws CommandFailed
+     */
+    private function execute(Invocation $invocation, Actor $actor, bool $dryRun): Execution
+    {
+        $definition = $invocation->definition;
+        $recorder = new ChangeRecorder($this->connection);
+        try {
+            if (!$actor->can($definition->permission)) {
+                throw AccessDenied::missing($definition->permission);
+            }
+            $outcome = $invocation->command->execute($invocation->arguments, new Context($actor, $recorder));
+        } catch (CommandError $error) {
+            throw new CommandFailed($invocation, $actor, $error);
+        }
+
+        $logId = null;
+        if ($definition->readOnly) {
+            if ($recorder->changes !== []) {
+                throw new \LogicException(\sprintf('The read-only command "%s" changed data.', $definition->name));
+            }
+        } elseif (!$dryRun) {
+            $logId = $this->log->add($invocation, $actor, 'succeeded', $outcome->message, $recorder->changes, $outcome->targetId);
         }
 
         return new Execution($outcome, $recorder->changes, $dryRun, $logId);

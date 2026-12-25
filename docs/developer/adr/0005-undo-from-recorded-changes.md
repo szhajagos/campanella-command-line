@@ -17,6 +17,7 @@ Undo and redo are commands themselves and are logged. They need the permission o
 
 ## Consequences
 
+- The commands of a batch script are undone and redone together, because a script either applies completely or not at all.
 - New commands get undo, redo and a detailed dry run without extra code.
 - Only database changes can be undone. Commands with other effects, such as sending an e-mail or storing a file, will need a separate solution.
 - After a migration changes a table, older entries that touched it may no longer be undoable; they are refused if the columns differ.

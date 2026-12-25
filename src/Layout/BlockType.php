@@ -15,6 +15,9 @@ enum BlockType: string
     /** A list of articles, chosen with show and limit. */
     case List = 'list';
 
+    /** A menu, chosen by its name. */
+    case Menu = 'menu';
+
     /** The place of what the address itself shows, see "route bind". */
     case Content = 'content';
 }

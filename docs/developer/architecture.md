@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: the command bus, the command log, layouts, routes and articles exist; the rest is planned.
+> Status: the command bus, the command log, layouts, routes, articles, tags and menus exist; the rest is planned.
 
 ## Principle: everything is a command
 
@@ -41,7 +41,7 @@ The log enables audit, undo/redo, and rebuilding a site by replaying commands.
 
 ## Batches and transactions
 
-A batch script runs inside one database transaction: either all commands succeed or none are applied. `--dry-run` runs the command inside a transaction, shows the changes and rolls everything back. Batch scripts are planned; dry run already works for single commands.
+A batch script (`bin/campanella run`) runs inside one database transaction: either all commands succeed or none are applied. `--dry-run` runs the command inside a transaction, shows the changes and rolls everything back. The log entries of a script share a script id, so that undo and redo treat them as one.
 
 ## Technology
 
@@ -90,7 +90,7 @@ News ingestion and other long-running work run from a job queue triggered by cro
 ```
 campanella-command-line/
 ├── bin/campanella
-├── src/            Core, Command, Console, Layout, Content, Routing, Auth, Mcp, Ingest
+├── src/            Core, Command, Console, Layout, Content, Navigation, Routing, Auth, Mcp, Ingest
 ├── config/
 ├── database/migrations/
 ├── templates/

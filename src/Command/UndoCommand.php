@@ -17,17 +17,20 @@ final readonly class UndoCommand implements Command
 
     public function execute(Arguments $arguments, Context $context): Outcome
     {
-        $entry = $this->log->toUndo($arguments->optionalInteger('id'));
-        if (!$context->actor->can($entry->permission)) {
-            throw AccessDenied::missing($entry->permission);
+        $entries = $this->log->toUndo($arguments->optionalInteger('id'));
+        foreach ($entries as $entry) {
+            if (!$context->actor->can($entry->permission)) {
+                throw AccessDenied::missing($entry->permission);
+            }
+        }
+        foreach ($entries as $entry) {
+            $context->changes->apply(array_map(
+                static fn(Change $change): Change => $change->inverse(),
+                array_reverse($entry->changes),
+            ));
+            $this->log->markUndone($entry->id, true);
         }
 
-        $context->changes->apply(array_map(
-            static fn(Change $change): Change => $change->inverse(),
-            array_reverse($entry->changes),
-        ));
-        $this->log->markUndone($entry->id, true);
-
-        return new Outcome(\sprintf('Undone: #%d %s (%s)', $entry->id, $entry->command, $entry->message), targetId: $entry->id);
+        return new Outcome(LogEntry::describe('Undone', $entries), targetId: $entries[0]->id);
     }
 }

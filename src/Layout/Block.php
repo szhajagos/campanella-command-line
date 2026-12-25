@@ -13,5 +13,14 @@ final readonly class Block
         public BlockType $type,
         public string $content,
         public ?Selection $selection = null,
+        public ?string $menu = null,
     ) {}
+
+    /**
+     * What the block shows, for lists of blocks.
+     */
+    public function describe(): string
+    {
+        return $this->selection?->describe() ?? $this->menu ?? $this->content;
+    }
 }

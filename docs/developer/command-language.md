@@ -1,7 +1,5 @@
 # Command language
 
-> Status: everything under "Available commands" works. Batch scripts are planned for 0.2.
-
 Campanella is controlled through a small, readable command language (DSL). Each command has a text form for humans and an equivalent JSON form for machines, such as the AI user. Both are validated against the same schema and produce the same command objects.
 
 ## Examples
@@ -42,18 +40,20 @@ The block command in JSON form:
 | `config reset <name>` | return a setting to its default | `config.edit` |
 | `layout list`, `layout show <name>` | list the layouts, or show the parts of one | `layout.read` |
 | `layout create <name>`, `layout remove <name>` | create or remove a layout | `layout.edit` |
-| `layout <layout> add-region <region>`, `… remove-region <region>` | add or remove a region | `layout.edit` |
+| `layout <layout> add-region <region>`, `… remove-region <region>`, `… move-region <region> position=<number>` | add, remove or move a region | `layout.edit` |
 | `layout <layout> region <region> add-column width=<1-12>` | add a column | `layout.edit` |
 | `layout <layout> region <region> set-column <number> width=<1-12>` | change the width of a column | `layout.edit` |
-| `layout <layout> region <region> remove-column <number>` | remove a column | `layout.edit` |
+| `layout <layout> region <region> remove-column <number>`, `… move-column <number> position=<number>` | remove or move a column | `layout.edit` |
 | `block create region=<name> type=<text or html> content=<text> [layout=<name>] [column=<number>]` | add a block | `layout.edit` |
-| `block create region=<name> type=list show=latest-news [limit=<1-100>] …` | add a list of articles | `layout.edit` |
+| `block create region=<name> type=list show=latest-news [tag=<slug>] [limit=<1-100>] …` | add a list of articles | `layout.edit` |
+| `block create region=<name> type=menu menu=<name> …` | add a menu | `layout.edit` |
 | `block create region=<name> type=content …` | mark the place of what the address shows | `layout.edit` |
-| `block set <id> content=<text>`, `block set <id> show=latest-news [limit=<1-100>]`, `block remove <id>` | change or remove a block | `layout.edit` |
+| `block set <id> content=<text>`, `block set <id> show=latest-news [tag=<slug>] [limit=<1-100>]`, `block set <id> menu=<name>`, `block remove <id>` | change or remove a block | `layout.edit` |
+| `block move <id> [region=<name>] [column=<number>] [position=<number>]` | move a block within its layout | `layout.edit` |
 | `route list` | list the addresses | `route.read` |
 | `route create <path> layout=<name> [template=<name>] [title=<text>]` | create an address | `route.edit` |
 | `route set <path> [layout=<name>] [template=<name>] [title=<text>]` | change an address | `route.edit` |
-| `route bind <path> show=<article or latest-news> [limit=<1-100>]` | decide what the content block of an address shows | `route.edit` |
+| `route bind <path> show=<article, latest-news or tag> [tag=<slug>] [limit=<1-100>]` | decide what the content block of an address shows | `route.edit` |
 | `route unbind <path>` | leave only the layout at an address | `route.edit` |
 | `route remove <path>` | remove an address | `route.edit` |
 | `article list [limit=<1-200>]`, `article show <slug> [revision=<number>]`, `article revisions <slug>` | list the articles, read one, or list its revisions | `content.read` |
@@ -64,9 +64,17 @@ The block command in JSON form:
 | `article publish <slug> [revision=<number>]` | show the newest revision, or the given one, to visitors | `content.publish` |
 | `article unpublish <slug>` | hide an article | `content.publish` |
 | `article rename <slug> <new-slug>` | change the name of an article in its address | `content.publish` |
+| `tag list` | list the tags | `content.read` |
+| `tag create <name> [slug=<text>]`, `tag rename <slug> <name>`, `tag remove <slug>` | create, rename or remove a tag | `tag.manage` |
+| `article tag <article> <tag>`, `article untag <article> <tag>` | put a tag on an article, or take it off | `tag.manage` |
+| `menu list`, `menu show <menu>` | list the menus, or the items of one | `menu.read` |
+| `menu create <menu>`, `menu remove <menu>` | create a menu, or remove one with its items | `menu.edit` |
+| `menu <menu> add-item label=<text> address=<text> [position=<number>]` | add an item | `menu.edit` |
+| `menu <menu> set-item <number> [label=<text>] [address=<text>]` | change an item | `menu.edit` |
+| `menu <menu> move-item <number> position=<number>`, `menu <menu> remove-item <number>` | move or remove an item | `menu.edit` |
 | `log [limit=<integer>]` | list the latest commands | `log.read` |
-| `undo [<id>]` | reverse the last command, or the one with this log id | `log.undo` and that of the original command |
-| `redo [<id>]` | repeat the last undone command, or the one with this log id | `log.undo` and that of the original command |
+| `undo [<id>]` | reverse the last command, or the one with this log id; a script as a whole | `log.undo` and that of the original command |
+| `redo [<id>]` | repeat the last undone command, or the one with this log id; a script as a whole | `log.undo` and that of the original command |
 
 On the server, `bin/campanella exec` runs them:
 
@@ -115,35 +123,38 @@ article publish first-snow
 
 - A new article is a draft. Every `article set` adds a revision, and visitors see it only after the next `article publish`. See [ADR 0007](adr/0007-articles-and-content-queries.md).
 - The `content` block is the place of what the address itself shows: an article or a list with leads. A layout has at most one. `list` blocks show the titles only.
+- Tag pages need an address with the variable `{tag}`: `route create /tags/{tag} layout=home`, then `route bind /tags/{tag} show=tag`. The tags below an article link there. `show=latest-news tag=weather` limits any list to one tag.
+- Tags are not part of the revisions; visitors see a change at once.
 - Times are stored in UTC and shown according to `site.timezone` and `site.date-format`, whose letters are those of [PHP](https://www.php.net/manual/en/datetime.format.php).
 
 ## Batch scripts
 
-Commands can be collected in `.ccl` (Campanella Command Language) script files:
+Commands can be collected in script files, usually with the extension `.ccl` (Campanella Command Language):
 
 ```
-# Set up the front page
+# Two columns
 set $region = main
 layout home region $region add-column width=8
 layout home region $region add-column width=4
-block create region=$region column=1 type=content
-route bind / show=latest-news limit=10
 ```
 
-Run a script:
-
 ```
-bin/campanella run setup.ccl
 bin/campanella run setup.ccl --dry-run
+bin/campanella run setup.ccl
 ```
 
-A script runs as a single transaction.
+- Each line is a command. A text in quotes can continue on the next lines.
+- `set $name = value` gives a variable a value, and `$name` stands for it in later lines, also in double quotes. Single quotes keep `$` as it is; in double quotes `\$` is a plain dollar sign.
+- A script runs as a single transaction: if a command fails, nothing is changed. Mistakes in the wording are all reported before the first command runs.
+- Every command has its own entry in the log, but `undo` and `redo` treat the script as a whole. They cannot be used in a script themselves.
+
+[news-portal.ccl](../examples/news-portal.ccl) builds a small news portal on an empty site.
 
 ## Interfaces
 
 - `bin/campanella` on the server
-- the web console in the admin area
-- the MCP server for the AI user
+- the web console in the admin area (planned)
+- the MCP server for the AI user (planned)
 
 ## Help
 

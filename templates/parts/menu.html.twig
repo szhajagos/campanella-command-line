@@ -1,0 +1,9 @@
+<nav aria-label="{{ name }}">
+    <ul class="nav nav-underline">
+        {% for item in items %}
+            <li class="nav-item">
+                <a class="nav-link{{ item.address == address ? ' active' }}" href="{{ item.address }}"{{ item.address == address ? ' aria-current="page"'|raw }}>{{ item.label }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+</nav>

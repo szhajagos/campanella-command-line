@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Campanella\Http;
 
-use Campanella\Content\ArticleAddress;
 use Campanella\Content\Articles;
+use Campanella\Content\ContentAddresses;
 use Campanella\Content\ContentQuery;
+use Campanella\Content\Tags;
 use Campanella\Core\SystemStatus;
 use Campanella\Core\Version;
 use Campanella\Layout\Layouts;
+use Campanella\Navigation\Menus;
 use Campanella\Routing\RouteMatch;
 use Campanella\Routing\Routes;
 use Campanella\Site\Settings;
@@ -30,7 +32,9 @@ final readonly class FrontController
         private Routes $routes,
         private Layouts $layouts,
         private Articles $articles,
-        private ArticleAddress $address,
+        private Tags $tags,
+        private Menus $menus,
+        private ContentAddresses $addresses,
         private Settings $settings,
         private Templates $templates,
         private SystemStatus $status,
@@ -51,7 +55,7 @@ final readonly class FrontController
         try {
             $match = $this->routes->match($address);
             if ($match !== null) {
-                return $this->page($match) ?? $this->notFound();
+                return $this->page($match, $address) ?? $this->notFound();
             }
 
             $withoutSlash = rtrim($address, '/');
@@ -80,35 +84,44 @@ final readonly class FrontController
     }
 
     /**
-     * @return Response|null null if the address belongs to an article that visitors cannot see
+     * @return Response|null null if the address belongs to an article or tag that visitors cannot see
      */
-    private function page(RouteMatch $match): ?Response
+    private function page(RouteMatch $match, string $address): ?Response
     {
         $selection = $match->route->selection;
-        $article = null;
+        $article = $tag = null;
         if ($selection?->query === ContentQuery::Article) {
             $article = $this->articles->published($match->variables['slug']);
-            if ($article === null) {
-                return null;
-            }
+        } elseif ($selection?->query === ContentQuery::Tag) {
+            $tag = $this->tags->find($match->variables['tag']);
+        }
+        if ($article === null && $tag === null && $selection?->query->variable() !== null) {
+            return null;
         }
 
         $layout = $this->layouts->get($match->route->layout);
-        $lists = [];
+        $lists = $menus = [];
         foreach ($layout->blocks() as $block) {
             if ($block->selection?->limit !== null) {
-                $lists[$block->id] = $this->articles->latestNews($block->selection->limit);
+                $lists[$block->id] = $this->articles->latestNews($block->selection->limit, $block->selection->tag);
+            }
+            if ($block->menu !== null) {
+                $menus[$block->id] = $this->menus->get($block->menu)->items;
             }
         }
 
         $html = $this->templates->render($match->route->template, [
             'layout' => $layout,
             'settings' => $this->settings->all(),
-            'title' => $article->item->title ?? $match->route->title,
+            'title' => $article->item->title ?? $tag->name ?? $match->route->title,
+            'address' => $address,
             'article' => $article,
-            'news' => $selection?->limit === null ? null : $this->articles->latestNews($selection->limit),
+            'tag' => $tag,
+            'news' => $selection?->limit === null ? null : $this->articles->latestNews($selection->limit, $tag->slug ?? $selection->tag),
             'lists' => $lists,
-            'article_pattern' => $this->address->route()?->pattern,
+            'menus' => $menus,
+            'article_pattern' => $this->addresses->pattern(ContentQuery::Article),
+            'tag_pattern' => $this->addresses->pattern(ContentQuery::Tag),
             'variables' => $match->variables,
         ]);
 

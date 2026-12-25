@@ -15,7 +15,7 @@ use Campanella\Command\ParameterType;
 
 final readonly class ArticleRemoveCommand implements Command
 {
-    public function __construct(private Articles $articles) {}
+    public function __construct(private Articles $articles, private Tags $tags) {}
 
     public function definition(): Definition
     {
@@ -29,6 +29,9 @@ final readonly class ArticleRemoveCommand implements Command
         $article = $this->articles->getLocked($arguments->text('slug'), $context->changes);
         if ($article->publishedRevision !== null) {
             throw new CommandError(\sprintf('The article "%s" is published. Hide it first: article unpublish %1$s', $article->slug));
+        }
+        foreach ($this->tags->ofArticle($article->id) as $tag) {
+            $context->changes->delete(Tags::ARTICLE_TABLE, ['article_id' => $article->id, 'tag' => $tag->slug]);
         }
         foreach ($this->articles->revisions($article) as $revision) {
             $context->changes->delete(Articles::REVISION_TABLE, ['id' => $revision['id']]);

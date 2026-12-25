@@ -15,16 +15,18 @@ use Campanella\Command\ParameterType;
 
 final readonly class BlockCreateCommand implements Command
 {
-    public function __construct(private Layouts $layouts) {}
+    public function __construct(private Layouts $layouts, private BlockOptions $options) {}
 
     public function definition(): Definition
     {
         return new Definition('block.create', 'block create', 'Puts a block at the end of a region or column', 'layout.edit', [
             new Parameter('region', ParameterType::Name, 'Name of the region'),
-            new Parameter('type', ParameterType::Name, 'text, html, list, or content for what the address itself shows'),
+            new Parameter('type', ParameterType::Name, 'text, html, list, menu, or content for what the address itself shows'),
             new Parameter('content', ParameterType::Text, 'What a text or html block shows', required: false),
             new Parameter('show', ParameterType::Name, 'What a list block shows: latest-news', required: false),
             new Parameter('limit', ParameterType::Integer, 'Length of the list: 1 to 100, 10 by default', required: false),
+            new Parameter('tag', ParameterType::Text, 'With latest-news: only articles with this tag', required: false),
+            new Parameter('menu', ParameterType::Name, 'Name of the menu that a menu block shows', required: false),
             new Parameter('layout', ParameterType::Name, 'Name of the layout; needed if several have such a region', required: false),
             new Parameter('column', ParameterType::Integer, 'Number of the column; without it the block is above the columns', required: false),
         ]);
@@ -40,7 +42,7 @@ final readonly class BlockCreateCommand implements Command
                 implode(', ', array_column(BlockType::cases(), 'value')),
             ));
         }
-        $options = BlockOptions::check($type, $arguments);
+        $options = $this->options->check($type, $arguments);
 
         $regionName = $arguments->text('region');
         $layoutName = $arguments->optionalText('layout');

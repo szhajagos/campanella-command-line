@@ -7,13 +7,11 @@ namespace Campanella\Console;
 use Campanella\Command\Actor;
 use Campanella\Command\CommandBus;
 use Campanella\Command\CommandError;
-use Campanella\Command\Execution;
 use Campanella\Command\Registry;
 use Campanella\Command\Token;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -58,7 +56,11 @@ final class ExecCommand extends Command
                 \count($words) === 1 => $this->registry->fromText($words[0]),
                 default => $this->registry->fromTokens(array_map(Token::fromWord(...), $words)),
             };
-            $this->show($this->bus->dispatch($invocation, Actor::commandLine(), (bool) $input->getOption('dry-run')), $io);
+            $execution = $this->bus->dispatch($invocation, Actor::commandLine(), (bool) $input->getOption('dry-run'));
+            if ($execution->dryRun) {
+                $io->note('Dry run: nothing was changed.');
+            }
+            ExecutionPrinter::print($execution, $io);
         } catch (CommandError $error) {
             $io->error($error->getMessage());
 
@@ -70,32 +72,5 @@ final class ExecCommand extends Command
         }
 
         return Command::SUCCESS;
-    }
-
-    private function show(Execution $execution, SymfonyStyle $io): void
-    {
-        $outcome = $execution->outcome;
-        if ($execution->dryRun) {
-            $io->note('Dry run: nothing was changed.');
-            foreach ($execution->changes as $change) {
-                $io->writeln(' ' . OutputFormatter::escape($change->describe()));
-            }
-        }
-        if ($outcome->message !== '') {
-            $prefix = $execution->logId === null ? '' : \sprintf('#%d ', $execution->logId);
-            $io->writeln(' ' . OutputFormatter::escape($prefix . $outcome->message));
-        }
-        if ($outcome->rows !== []) {
-            $io->table(
-                array_keys($outcome->rows[0]),
-                array_map(
-                    static fn(array $row): array => array_map(
-                        static fn(string|int $cell): string => OutputFormatter::escape((string) $cell),
-                        array_values($row),
-                    ),
-                    $outcome->rows,
-                ),
-            );
-        }
     }
 }

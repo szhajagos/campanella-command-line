@@ -14,7 +14,7 @@ use Campanella\Command\ParameterType;
 
 final readonly class ArticleShowCommand implements Command
 {
-    public function __construct(private Articles $articles) {}
+    public function __construct(private Articles $articles, private Tags $tags) {}
 
     public function definition(): Definition
     {
@@ -35,6 +35,7 @@ final readonly class ArticleShowCommand implements Command
                 'article' => $article->slug,
                 'status' => $article->status(),
                 'published_utc' => $article->publishedAt ?? '',
+                'tags' => implode(', ', array_column($this->tags->ofArticle($article->id), 'slug')),
                 'revision' => $revision->number,
                 'format' => $revision->format->value,
                 'author' => $revision->author,

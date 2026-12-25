@@ -16,7 +16,7 @@ final readonly class Articles
     public const string TABLE = 'article';
     public const string REVISION_TABLE = 'article_revision';
 
-    public function __construct(private Connection $connection) {}
+    public function __construct(private Connection $connection, private Tags $tags) {}
 
     /**
      * @throws CommandError when it does not exist
@@ -95,15 +95,19 @@ final readonly class Articles
     }
 
     /**
+     * @param string|null $tag only the articles with this tag
+     *
      * @return list<NewsItem> newest first
      */
-    public function latestNews(int $limit): array
+    public function latestNews(int $limit, ?string $tag = null): array
     {
         /** @var list<array{slug: string, title: string, lead_text: string, published_at: string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
             'SELECT a.slug, r.title, r.lead_text, a.published_at
-             FROM article a JOIN article_revision r ON r.article_id = a.id AND r.number = a.published_revision
-             ORDER BY a.published_at DESC, a.id DESC LIMIT ' . $limit,
+             FROM article a JOIN article_revision r ON r.article_id = a.id AND r.number = a.published_revision'
+            . ($tag === null ? '' : ' JOIN article_tag t ON t.article_id = a.id AND t.tag = ?')
+            . ' ORDER BY a.published_at DESC, a.id DESC LIMIT ' . $limit,
+            $tag === null ? [] : [$tag],
         );
 
         return array_map(self::newsItem(...), $rows);
@@ -114,15 +118,20 @@ final readonly class Articles
      */
     public function published(string $slug): ?PublishedArticle
     {
-        /** @var array{slug: string, title: string, lead_text: string, published_at: string, body: string, format: string}|false $row */
+        /** @var array{id: int, slug: string, title: string, lead_text: string, published_at: string, body: string, format: string}|false $row */
         $row = $this->connection->fetchAssociative(
-            'SELECT a.slug, r.title, r.lead_text, a.published_at, r.body, r.format
+            'SELECT a.id, a.slug, r.title, r.lead_text, a.published_at, r.body, r.format
              FROM article a JOIN article_revision r ON r.article_id = a.id AND r.number = a.published_revision
              WHERE a.slug = ?',
             [$slug],
         );
 
-        return $row === false ? null : new PublishedArticle(self::newsItem($row), $row['body'], TextFormat::from($row['format']));
+        return $row === false ? null : new PublishedArticle(
+            self::newsItem($row),
+            $row['body'],
+            TextFormat::from($row['format']),
+            $this->tags->ofArticle($row['id']),
+        );
     }
 
     /**

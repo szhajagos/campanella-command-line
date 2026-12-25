@@ -20,15 +20,15 @@ final readonly class Routes
      */
     public function all(): array
     {
-        /** @var list<array{path: string, layout: string, template: string, title: string, content_query: string|null, content_limit: int|null}> $rows */
-        $rows = $this->connection->fetchAllAssociative('SELECT path, layout, template, title, content_query, content_limit FROM route');
+        /** @var list<array{path: string, layout: string, template: string, title: string, content_query: string|null, content_limit: int|null, content_tag: string|null}> $rows */
+        $rows = $this->connection->fetchAllAssociative('SELECT path, layout, template, title, content_query, content_limit, content_tag FROM route');
         $routes = array_map(
             static fn(array $row): Route => new Route(
                 new PathPattern($row['path']),
                 $row['layout'],
                 $row['template'],
                 $row['title'],
-                Selection::fromColumns($row['content_query'], $row['content_limit']),
+                Selection::fromColumns($row['content_query'], $row['content_limit'], $row['content_tag']),
             ),
             $rows,
         );

@@ -14,4 +14,19 @@ enum ContentQuery: string
 
     /** The most recently published articles. */
     case LatestNews = 'latest-news';
+
+    /** The articles with the tag named by the {tag} variable of the address. */
+    case Tag = 'tag';
+
+    /**
+     * The variable that the address must have, or null if it needs none.
+     */
+    public function variable(): ?string
+    {
+        return match ($this) {
+            self::Article => 'slug',
+            self::Tag => 'tag',
+            self::LatestNews => null,
+        };
+    }
 }

@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Articles with revisions (`article …` commands). Edits stay invisible to visitors until they are published, and writing and publishing are separate permissions.
 - News lists: `route bind` decides what an address shows, `list` blocks show the latest news anywhere, and the `content` block marks the place of the article or list that belongs to the address.
+- Tags (`tag …`, `article tag`), tag pages, and news lists limited to a tag.
+- Menus (`menu …` commands) and blocks that show them.
+- Regions, columns and blocks can be moved.
+- Batch scripts with variables: `bin/campanella run <file>` runs all commands in one transaction, with `--dry-run`, and `undo` reverses the script as a whole.
+- Example script that builds a small news portal.
 - Settings for the time zone and the date format of the site.
 
 ### Changed

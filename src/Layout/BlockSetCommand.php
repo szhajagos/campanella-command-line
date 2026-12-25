@@ -15,7 +15,7 @@ use Campanella\Command\ParameterType;
 
 final readonly class BlockSetCommand implements Command
 {
-    public function __construct(private Layouts $layouts) {}
+    public function __construct(private Layouts $layouts, private BlockOptions $options) {}
 
     public function definition(): Definition
     {
@@ -24,6 +24,8 @@ final readonly class BlockSetCommand implements Command
             new Parameter('content', ParameterType::Text, 'What a text or html block shows', required: false),
             new Parameter('show', ParameterType::Name, 'What a list block shows: latest-news', required: false),
             new Parameter('limit', ParameterType::Integer, 'Length of the list: 1 to 100, 10 by default', required: false),
+            new Parameter('tag', ParameterType::Text, 'With latest-news: only articles with this tag', required: false),
+            new Parameter('menu', ParameterType::Name, 'Name of the menu that a menu block shows', required: false),
         ]);
     }
 
@@ -34,7 +36,7 @@ final readonly class BlockSetCommand implements Command
         if ($type === BlockType::Content) {
             throw new CommandError('A content block shows what the address decides, see: help route.bind');
         }
-        $context->changes->put('block', ['id' => $id], BlockOptions::check($type, $arguments));
+        $context->changes->put('block', ['id' => $id], $this->options->check($type, $arguments));
 
         return new Outcome(\sprintf('Block %d is changed.', $id));
     }

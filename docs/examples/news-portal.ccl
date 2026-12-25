@@ -1,0 +1,54 @@
+# A small news portal: front page, article pages and tag pages.
+# Try it on an empty site:
+#   bin/campanella run docs/examples/news-portal.ccl --dry-run
+#   bin/campanella run docs/examples/news-portal.ccl
+
+set $layout = portal
+set $name = "Evening Bell"
+
+config set site.name $name
+
+tag create Weather
+tag create "Local news"
+
+# The layout
+layout create $layout
+layout $layout add-region header
+layout $layout add-region main
+layout $layout add-region footer
+layout $layout region main add-column width=8
+layout $layout region main add-column width=4
+
+menu create main
+menu main add-item label=News address=/
+menu main add-item label=Weather address=/tags/weather
+menu main add-item label="Local news" address=/tags/local-news
+
+block create layout=$layout region=header type=html content="<p><a href=\"/\">$name</a></p>"
+block create layout=$layout region=header type=menu menu=main
+block create layout=$layout region=main column=1 type=content
+block create layout=$layout region=main column=2 type=html content="<h2>Weather</h2>"
+block create layout=$layout region=main column=2 type=list show=latest-news tag=weather limit=5
+block create layout=$layout region=footer type=text content="Made with Campanella command-line"
+
+# The addresses
+route create / layout=$layout title="Front page"
+route bind / show=latest-news limit=10
+route create /news/{slug} layout=$layout
+route bind /news/{slug} show=article
+route create /tags/{tag} layout=$layout
+route bind /tags/{tag} show=tag limit=20
+
+# The first articles; a text in quotes can have several lines.
+article create first-snow title="First snow of the winter" lead="Five centimetres by morning." body="
+Roads are being cleared.
+
+More snow is expected in the afternoon.
+"
+article tag first-snow weather
+article tag first-snow local-news
+article publish first-snow
+
+article create library title="New library opened" lead="Two hundred people came to the opening." body="It is open from Monday."
+article tag library local-news
+article publish library

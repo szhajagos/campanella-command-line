@@ -56,7 +56,7 @@ final readonly class LayoutShowCommand implements Command
             ...$place,
             'block' => (string) $block->id,
             'type' => $block->type->value,
-            'content' => mb_strimwidth((string) preg_replace('/\s+/u', ' ', $block->selection?->describe() ?? $block->content), 0, self::EXCERPT_LENGTH, '…'),
+            'content' => mb_strimwidth((string) preg_replace('/\s+/u', ' ', $block->describe()), 0, self::EXCERPT_LENGTH, '…'),
         ], $blocks);
     }
 }

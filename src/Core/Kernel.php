@@ -13,8 +13,8 @@ use Campanella\Command\Registry;
 use Campanella\Command\UndoCommand;
 use Campanella\Console\ExecCommand;
 use Campanella\Console\MigrateCommand;
+use Campanella\Console\RunCommand;
 use Campanella\Console\StatusCommand;
-use Campanella\Content\ArticleAddress;
 use Campanella\Content\ArticleCreateCommand;
 use Campanella\Content\ArticleListCommand;
 use Campanella\Content\ArticlePublishCommand;
@@ -25,14 +25,25 @@ use Campanella\Content\ArticleRevisionsCommand;
 use Campanella\Content\Articles;
 use Campanella\Content\ArticleSetCommand;
 use Campanella\Content\ArticleShowCommand;
+use Campanella\Content\ArticleTagCommand;
 use Campanella\Content\ArticleUnpublishCommand;
+use Campanella\Content\ArticleUntagCommand;
+use Campanella\Content\ContentAddresses;
+use Campanella\Content\TagCreateCommand;
+use Campanella\Content\TagListCommand;
+use Campanella\Content\TagRemoveCommand;
+use Campanella\Content\TagRenameCommand;
+use Campanella\Content\Tags;
 use Campanella\Database\ConnectionFactory;
 use Campanella\Database\Migrations;
 use Campanella\Http\FrontController;
 use Campanella\Layout\BlockCreateCommand;
+use Campanella\Layout\BlockMoveCommand;
+use Campanella\Layout\BlockOptions;
 use Campanella\Layout\BlockRemoveCommand;
 use Campanella\Layout\BlockSetCommand;
 use Campanella\Layout\ColumnAddCommand;
+use Campanella\Layout\ColumnMoveCommand;
 use Campanella\Layout\ColumnRemoveCommand;
 use Campanella\Layout\ColumnSetCommand;
 use Campanella\Layout\LayoutCreateCommand;
@@ -41,7 +52,17 @@ use Campanella\Layout\LayoutRemoveCommand;
 use Campanella\Layout\Layouts;
 use Campanella\Layout\LayoutShowCommand;
 use Campanella\Layout\RegionAddCommand;
+use Campanella\Layout\RegionMoveCommand;
 use Campanella\Layout\RegionRemoveCommand;
+use Campanella\Navigation\MenuCreateCommand;
+use Campanella\Navigation\MenuItemAddCommand;
+use Campanella\Navigation\MenuItemMoveCommand;
+use Campanella\Navigation\MenuItemRemoveCommand;
+use Campanella\Navigation\MenuItemSetCommand;
+use Campanella\Navigation\MenuListCommand;
+use Campanella\Navigation\MenuRemoveCommand;
+use Campanella\Navigation\Menus;
+use Campanella\Navigation\MenuShowCommand;
 use Campanella\Routing\RouteBindCommand;
 use Campanella\Routing\RouteCreateCommand;
 use Campanella\Routing\RouteListCommand;
@@ -70,8 +91,10 @@ final readonly class Kernel
     private Settings $settings;
     private Layouts $layouts;
     private Routes $routes;
+    private Tags $tags;
     private Articles $articles;
-    private ArticleAddress $articleAddress;
+    private Menus $menus;
+    private ContentAddresses $addresses;
     private Templates $templates;
     private SystemStatus $status;
 
@@ -84,8 +107,10 @@ final readonly class Kernel
         $this->settings = new Settings($this->connection);
         $this->layouts = new Layouts($this->connection);
         $this->routes = new Routes($this->connection);
-        $this->articles = new Articles($this->connection);
-        $this->articleAddress = new ArticleAddress($this->routes);
+        $this->tags = new Tags($this->connection);
+        $this->articles = new Articles($this->connection, $this->tags);
+        $this->menus = new Menus($this->connection);
+        $this->addresses = new ContentAddresses($this->routes);
         $this->templates = new Templates($projectRoot . '/templates');
     }
 
@@ -96,6 +121,7 @@ final readonly class Kernel
             new StatusCommand($this->status),
             new MigrateCommand($this->migrations),
             new ExecCommand($this->commands(), $this->commandBus()),
+            new RunCommand($this->commands(), $this->commandBus()),
         ]);
 
         if ($this->configuration->environment === 'dev') {
@@ -118,7 +144,9 @@ final readonly class Kernel
             $this->routes,
             $this->layouts,
             $this->articles,
-            $this->articleAddress,
+            $this->tags,
+            $this->menus,
+            $this->addresses,
             $this->settings,
             $this->templates,
             $this->status,
@@ -133,6 +161,7 @@ final readonly class Kernel
     {
         $log = new CommandLog($this->connection);
         $routeOptions = new RouteOptions($this->layouts, $this->templates);
+        $blockOptions = new BlockOptions($this->tags, $this->menus);
         $registry = new Registry();
         $registry->add(
             new HelpCommand($registry),
@@ -147,29 +176,46 @@ final readonly class Kernel
             new LayoutCreateCommand(),
             new LayoutRemoveCommand($this->layouts),
             new RegionAddCommand($this->layouts),
+            new RegionMoveCommand($this->layouts),
             new RegionRemoveCommand($this->layouts),
             new ColumnAddCommand($this->layouts),
             new ColumnSetCommand($this->layouts),
+            new ColumnMoveCommand($this->layouts),
             new ColumnRemoveCommand($this->layouts),
-            new BlockCreateCommand($this->layouts),
-            new BlockSetCommand($this->layouts),
+            new BlockCreateCommand($this->layouts, $blockOptions),
+            new BlockSetCommand($this->layouts, $blockOptions),
+            new BlockMoveCommand($this->layouts),
             new BlockRemoveCommand($this->layouts, $this->routes),
             new RouteListCommand($this->routes),
             new RouteCreateCommand($routeOptions),
             new RouteSetCommand($routeOptions, $this->routes, $this->layouts),
-            new RouteBindCommand($this->routes, $this->layouts),
+            new RouteBindCommand($this->routes, $this->layouts, $this->tags),
             new RouteUnbindCommand($this->routes),
             new RouteRemoveCommand(),
             new ArticleListCommand($this->articles),
-            new ArticleShowCommand($this->articles),
+            new ArticleShowCommand($this->articles, $this->tags),
             new ArticleRevisionsCommand($this->articles),
             new ArticleCreateCommand($this->articles),
             new ArticleSetCommand($this->articles),
             new ArticleRestoreCommand($this->articles),
-            new ArticlePublishCommand($this->articles, $this->articleAddress),
+            new ArticlePublishCommand($this->articles, $this->addresses),
             new ArticleUnpublishCommand($this->articles),
             new ArticleRenameCommand($this->articles),
-            new ArticleRemoveCommand($this->articles),
+            new ArticleTagCommand($this->articles, $this->tags),
+            new ArticleUntagCommand($this->articles, $this->tags),
+            new ArticleRemoveCommand($this->articles, $this->tags),
+            new TagListCommand($this->tags),
+            new TagCreateCommand($this->tags),
+            new TagRenameCommand($this->tags),
+            new TagRemoveCommand($this->tags),
+            new MenuListCommand($this->menus),
+            new MenuShowCommand($this->menus),
+            new MenuCreateCommand(),
+            new MenuRemoveCommand($this->menus),
+            new MenuItemAddCommand($this->menus),
+            new MenuItemSetCommand($this->menus),
+            new MenuItemMoveCommand($this->menus),
+            new MenuItemRemoveCommand($this->menus),
         );
 
         return $registry;

@@ -17,14 +17,17 @@ final readonly class RedoCommand implements Command
 
     public function execute(Arguments $arguments, Context $context): Outcome
     {
-        $entry = $this->log->toRedo($arguments->optionalInteger('id'));
-        if (!$context->actor->can($entry->permission)) {
-            throw AccessDenied::missing($entry->permission);
+        $entries = $this->log->toRedo($arguments->optionalInteger('id'));
+        foreach ($entries as $entry) {
+            if (!$context->actor->can($entry->permission)) {
+                throw AccessDenied::missing($entry->permission);
+            }
+        }
+        foreach ($entries as $entry) {
+            $context->changes->apply($entry->changes);
+            $this->log->markUndone($entry->id, false);
         }
 
-        $context->changes->apply($entry->changes);
-        $this->log->markUndone($entry->id, false);
-
-        return new Outcome(\sprintf('Redone: #%d %s (%s)', $entry->id, $entry->command, $entry->message), targetId: $entry->id);
+        return new Outcome(LogEntry::describe('Redone', $entries), targetId: $entries[0]->id);
     }
 }

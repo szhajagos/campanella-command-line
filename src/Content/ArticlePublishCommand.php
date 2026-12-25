@@ -15,7 +15,7 @@ use Campanella\Command\ParameterType;
 
 final readonly class ArticlePublishCommand implements Command
 {
-    public function __construct(private Articles $articles, private ArticleAddress $address) {}
+    public function __construct(private Articles $articles, private ContentAddresses $addresses) {}
 
     public function definition(): Definition
     {
@@ -41,7 +41,7 @@ final readonly class ArticlePublishCommand implements Command
             'published_revision' => $revision->number,
             'published_at' => $article->publishedAt ?? gmdate('Y-m-d H:i:s'),
         ]);
-        $path = $this->address->of($article->slug);
+        $path = $this->addresses->pattern(ContentQuery::Article)?->fill(['slug' => $article->slug]);
 
         return new Outcome(\sprintf('Revision %d of "%s" is published. ', $revision->number, $article->slug) . (
             $path === null

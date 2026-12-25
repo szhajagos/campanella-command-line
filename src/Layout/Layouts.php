@@ -46,9 +46,9 @@ final readonly class Layouts
              WHERE r.layout = ? ORDER BY c.position, c.id',
             [$name],
         );
-        /** @var list<array{id: int, region_id: int, column_id: int|null, type: string, content: string, content_query: string|null, content_limit: int|null}> $blocks */
+        /** @var list<array{id: int, region_id: int, column_id: int|null, type: string, content: string, content_query: string|null, content_limit: int|null, content_tag: string|null, menu: string|null}> $blocks */
         $blocks = $this->connection->fetchAllAssociative(
-            'SELECT b.id, b.region_id, b.column_id, b.type, b.content, b.content_query, b.content_limit FROM block b JOIN region r ON r.id = b.region_id
+            'SELECT b.id, b.region_id, b.column_id, b.type, b.content, b.content_query, b.content_limit, b.content_tag, b.menu FROM block b JOIN region r ON r.id = b.region_id
              WHERE r.layout = ? ORDER BY b.position, b.id',
             [$name],
         );
@@ -59,7 +59,8 @@ final readonly class Layouts
                 $row['id'],
                 BlockType::from($row['type']),
                 $row['content'],
-                Selection::fromColumns($row['content_query'], $row['content_limit']),
+                Selection::fromColumns($row['content_query'], $row['content_limit'], $row['content_tag']),
+                $row['menu'],
             );
             if ($row['column_id'] === null) {
                 $regionBlocks[$row['region_id']][] = $block;

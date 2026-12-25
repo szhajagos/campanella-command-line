@@ -34,7 +34,7 @@ The administrator (and user #1) grant the AI fine-grained permissions, for examp
 | `content.write` | create and edit content |
 | `content.publish` | publish content |
 | `tag.manage` | create and assign tags |
-| `menu.edit` | create menu items |
+| `menu.edit` | create and change menus |
 | `layout.edit` | change layouts, regions and blocks |
 | `route.edit` | create and change URL routes |
 | `config.edit` | change configuration |

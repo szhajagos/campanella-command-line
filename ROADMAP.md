@@ -34,9 +34,9 @@ This document collects the plans for Campanella command-line. Versions follow [S
 - [x] Content items (articles) with revisions
 - [x] Content queries for routes and blocks (`route bind / show=latest-news limit=10`)
 - [x] Templates for articles and lists
-- [ ] Moving and reordering blocks and regions
-- [ ] Menus and taxonomies (tags)
-- [ ] Batch scripts (`.ccl` files) with variables and comments, run as one transaction
+- [x] Moving and reordering blocks and regions
+- [x] Menus and taxonomies (tags)
+- [x] Batch scripts (`.ccl` files) with variables and comments, run as one transaction
 
 ## 0.3 — Users, roles and permissions
 

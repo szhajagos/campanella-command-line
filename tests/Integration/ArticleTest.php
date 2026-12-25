@@ -118,7 +118,7 @@ final class ArticleTest extends SiteTestCase
         $this->assertFails('article create a title=A', 'already an article named "a"');
         $this->assertFails('article create Árvíz title=A', 'lowercase letters without accents');
         $this->assertFails('article create title=" "', 'The title must be 1 to 255');
-        $this->assertFails('article create title="!!!"', 'No name can be made');
+        $this->assertFails('article create title="!!!"', 'No address can be made');
         $this->assertFails('article create c title=C format=word', 'Available: text, html.');
         $this->assertFails('article set a', 'at least one of');
         $this->assertFails('article set c title=C', 'There is no article named "c"');
@@ -195,7 +195,7 @@ final class ArticleTest extends SiteTestCase
         $this->assertFails('route set / layout=plain', 'has no place for the content');
         $this->assertFails('route bind / show=article', 'needs the variable {slug} and no other');
         $this->assertFails('route bind /{a}/{slug} show=article', 'needs the variable {slug} and no other');
-        $this->assertFails('route bind / show=weather', 'Available: article, latest-news.');
+        $this->assertFails('route bind / show=weather', 'Available: article, latest-news, tag.');
         $this->assertFails('route bind / show=latest-news limit=101', 'between 1 and 100');
         $this->assertFails('route bind /news/{slug} show=article limit=1', 'Only a list');
         $this->assertFails('route bind /missing show=latest-news', 'There is no route for /missing');
@@ -205,7 +205,7 @@ final class ArticleTest extends SiteTestCase
         $this->assertFails('block create layout=home region=side type=content limit=1', 'has no "limit"');
         $this->assertFails('block create region=side type=text', 'needs "content"');
         $this->assertFails('block create region=side type=text content=x show=latest-news', 'has no "show"');
-        $this->assertFails('block create region=side type=list show=article', 'cannot show a single article');
+        $this->assertFails('block create region=side type=list show=article', 'can only show latest-news');
 
         $this->send('block create region=side type=list show=latest-news');
         $this->send('block set 2 show=latest-news limit=3');

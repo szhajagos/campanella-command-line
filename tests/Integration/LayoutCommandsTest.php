@@ -71,7 +71,7 @@ final class LayoutCommandsTest extends SiteTestCase
         $this->assertFails('layout other add-region main', 'There is no layout named "other"');
         $this->assertFails('layout home region main add-column width=13', 'between 1 and 12');
         $this->assertFails('layout home region main set-column 3 width=1', 'It has 2 column(s)');
-        $this->assertFails('block create region=main type=video content=x', 'Available: text, html, list, content.');
+        $this->assertFails('block create region=main type=video content=x', 'Available: text, html, list, menu, content.');
         $this->assertFails('block create region=nowhere type=text content=x', 'No layout has a region named "nowhere"');
         $this->assertFails('block set 99 content=x', 'There is no block with the id 99');
         $this->assertFails('block remove 99', 'There is no block with the id 99');

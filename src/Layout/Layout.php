@@ -35,6 +35,22 @@ final readonly class Layout
             ?? throw new CommandError(\sprintf('There is no block with the id %d.', $id));
     }
 
+    /**
+     * @return array{Region, Column|null}
+     */
+    public function placeOf(int $id): array
+    {
+        foreach ($this->regions as $region) {
+            foreach ([null, ...$region->columns] as $column) {
+                if (\in_array($id, array_column(($column ?? $region)->blocks, 'id'), true)) {
+                    return [$region, $column];
+                }
+            }
+        }
+
+        throw new CommandError(\sprintf('There is no block with the id %d.', $id));
+    }
+
     public function contentBlock(): ?Block
     {
         return array_find($this->blocks(), static fn(Block $block): bool => $block->type === BlockType::Content);

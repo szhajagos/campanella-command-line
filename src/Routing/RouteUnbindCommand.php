@@ -26,7 +26,7 @@ final readonly class RouteUnbindCommand implements Command
     public function execute(Arguments $arguments, Context $context): Outcome
     {
         $route = $this->routes->get($arguments->text('path'));
-        $context->changes->put('route', ['path' => $route->pattern->path], ['content_query' => null, 'content_limit' => null]);
+        $context->changes->put('route', ['path' => $route->pattern->path], ['content_query' => null, 'content_limit' => null, 'content_tag' => null]);
 
         return new Outcome(\sprintf('%s shows only its layout.', $route->pattern->path));
     }

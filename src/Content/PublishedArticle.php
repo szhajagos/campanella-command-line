@@ -9,9 +9,13 @@ namespace Campanella\Content;
  */
 final readonly class PublishedArticle
 {
+    /**
+     * @param list<Tag> $tags
+     */
     public function __construct(
         public NewsItem $item,
         public string $body,
         public TextFormat $format,
+        public array $tags,
     ) {}
 }
