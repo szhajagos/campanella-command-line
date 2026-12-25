@@ -99,7 +99,11 @@ final readonly class FrontController
             foreach ($this->status->check() as $item) {
                 $lines[] = \sprintf('%s: %s (%s)', $item->name, $item->healthy ? 'OK' : 'FAILED', $item->detail);
             }
-            $lines[] = 'Authorization header: ' . ($request->headers->has('Authorization') ? 'received' : 'not sent');
+        }
+
+        // Lets the hosting tests check a live site, too. Only the sender of the header sees this.
+        if ($request->headers->has('Authorization')) {
+            $lines[] = 'Authorization header: received';
         }
 
         return $this->text(implode("\n", $lines) . "\n", $code);

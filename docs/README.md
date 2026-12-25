@@ -3,6 +3,7 @@
 ## Developer documentation
 
 - [Development setup](developer/development-setup.md)
+- [Deployment to shared hosting](developer/deployment.md)
 - [Architecture](developer/architecture.md)
 - [Command language](developer/command-language.md)
 - [AI user and MCP integration](developer/ai-user.md)
