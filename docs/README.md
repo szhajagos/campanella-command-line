@@ -1,0 +1,19 @@
+# Campanella command-line documentation
+
+## Developer documentation
+
+- [Architecture](developer/architecture.md)
+- [Command language](developer/command-language.md)
+- [AI user and MCP integration](developer/ai-user.md)
+- [Architecture decision records](developer/adr/)
+  - [0001 Everything is a command](developer/adr/0001-everything-is-a-command.md)
+  - [0002 AI integration through an MCP server](developer/adr/0002-ai-via-mcp-server.md)
+  - [0003 Reuse the MCP and OAuth design of an earlier project](developer/adr/0003-reuse-mcp-oauth-from-earlier-project.md)
+
+## Guide
+
+Coming later: a step-by-step guide to installing Campanella and building a first news portal. See [guide/](guide/README.md).
+
+## User documentation
+
+Coming later: documentation for administrators and editors. See [user/](user/README.md).
