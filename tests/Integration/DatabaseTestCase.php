@@ -6,6 +6,7 @@ namespace Campanella\Tests\Integration;
 
 use Campanella\Core\Configuration;
 use Campanella\Database\ConnectionFactory;
+use Campanella\Database\Migrations;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
 
@@ -27,14 +28,20 @@ abstract class DatabaseTestCase extends TestCase
         $this->connection->executeStatement('SET foreign_key_checks = 1');
     }
 
-    protected static function configuration(string $databaseHost = ''): Configuration
+    protected static function configuration(string $databaseHost = '', bool $debug = false): Configuration
     {
         $values = getenv();
         $values['DB_NAME'] = 'campanella_test';
+        $values['APP_DEBUG'] = $debug ? '1' : '0';
         if ($databaseHost !== '') {
             $values['DB_HOST'] = $databaseHost;
         }
 
         return Configuration::fromArray($values);
+    }
+
+    protected function projectMigrations(): Migrations
+    {
+        return new Migrations($this->connection, \dirname(__DIR__, 2) . '/database/migrations');
     }
 }

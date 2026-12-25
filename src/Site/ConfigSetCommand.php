@@ -28,7 +28,7 @@ final class ConfigSetCommand implements Command
     public function execute(Arguments $arguments, Context $context): Outcome
     {
         $setting = Setting::fromName($arguments->text('name'));
-        $value = $arguments->text('value');
+        $value = $setting->check($arguments->text('value'));
         if (mb_strlen($value) > self::MAXIMUM_LENGTH) {
             throw new CommandError(\sprintf('The value can be at most %d characters long.', self::MAXIMUM_LENGTH));
         }

@@ -90,7 +90,9 @@ final readonly class Definition
             }
             $converted = $parameter->type->convert($value);
             if ($converted === null) {
-                $problems[] = \sprintf('The argument "%s" must be of type %s.', $name, $parameter->type->value);
+                $problems[] = $parameter->type === ParameterType::Name
+                    ? \sprintf('The argument "%s" must be a name: lowercase letters, digits and hyphens, starting with a letter.', $name)
+                    : \sprintf('The argument "%s" must be of type %s.', $name, $parameter->type->value);
                 continue;
             }
             $valid[$name] = $converted;

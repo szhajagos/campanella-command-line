@@ -1,0 +1,11 @@
+{% for block in blocks %}
+    <div class="block block-{{ block.type.value }}">
+        {% if block.type.value == 'html' %}
+            {{ block|safe_html }}
+        {% else %}
+            {% for paragraph in block.content|paragraphs %}
+                <p>{{ paragraph|nl2br }}</p>
+            {% endfor %}
+        {% endif %}
+    </div>
+{% endfor %}

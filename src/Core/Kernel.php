@@ -17,10 +17,30 @@ use Campanella\Console\StatusCommand;
 use Campanella\Database\ConnectionFactory;
 use Campanella\Database\Migrations;
 use Campanella\Http\FrontController;
+use Campanella\Layout\BlockCreateCommand;
+use Campanella\Layout\BlockRemoveCommand;
+use Campanella\Layout\BlockSetCommand;
+use Campanella\Layout\ColumnAddCommand;
+use Campanella\Layout\ColumnRemoveCommand;
+use Campanella\Layout\ColumnSetCommand;
+use Campanella\Layout\LayoutCreateCommand;
+use Campanella\Layout\LayoutListCommand;
+use Campanella\Layout\LayoutRemoveCommand;
+use Campanella\Layout\Layouts;
+use Campanella\Layout\LayoutShowCommand;
+use Campanella\Layout\RegionAddCommand;
+use Campanella\Layout\RegionRemoveCommand;
+use Campanella\Routing\RouteCreateCommand;
+use Campanella\Routing\RouteListCommand;
+use Campanella\Routing\RouteOptions;
+use Campanella\Routing\RouteRemoveCommand;
+use Campanella\Routing\Routes;
+use Campanella\Routing\RouteSetCommand;
 use Campanella\Site\ConfigListCommand;
 use Campanella\Site\ConfigResetCommand;
 use Campanella\Site\ConfigSetCommand;
 use Campanella\Site\Settings;
+use Campanella\View\Templates;
 use Doctrine\DBAL\Connection;
 use Doctrine\Migrations\Tools\Console\Command\GenerateCommand;
 use Symfony\Component\Console\Application;
@@ -34,25 +54,30 @@ final readonly class Kernel
     private Connection $connection;
     private Migrations $migrations;
     private Settings $settings;
+    private Layouts $layouts;
+    private Routes $routes;
+    private Templates $templates;
     private SystemStatus $status;
 
-    public function __construct(string $projectRoot)
+    public function __construct(string $projectRoot, ?Configuration $configuration = null)
     {
-        $this->configuration = Configuration::load($projectRoot);
+        $this->configuration = $configuration ?? Configuration::load($projectRoot);
         $this->connection = ConnectionFactory::create($this->configuration);
         $this->migrations = new Migrations($this->connection, $projectRoot . '/database/migrations');
         $this->status = new SystemStatus($this->connection, $this->migrations);
         $this->settings = new Settings($this->connection);
+        $this->layouts = new Layouts($this->connection);
+        $this->routes = new Routes($this->connection);
+        $this->templates = new Templates($projectRoot . '/templates');
     }
 
     public function console(): Application
     {
-        $log = new CommandLog($this->connection);
         $application = new Application(Version::NAME, Version::NUMBER);
         $application->addCommands([
             new StatusCommand($this->status),
             new MigrateCommand($this->migrations),
-            new ExecCommand($this->commands($log), new CommandBus($this->connection, $log)),
+            new ExecCommand($this->commands(), $this->commandBus()),
         ]);
 
         if ($this->configuration->environment === 'dev') {
@@ -64,16 +89,30 @@ final readonly class Kernel
         return $application;
     }
 
+    public function commandBus(): CommandBus
+    {
+        return new CommandBus($this->connection, new CommandLog($this->connection));
+    }
+
     public function frontController(): FrontController
     {
-        return new FrontController($this->status, $this->settings, $this->configuration->debug);
+        return new FrontController(
+            $this->routes,
+            $this->layouts,
+            $this->settings,
+            $this->templates,
+            $this->status,
+            $this->configuration->debug,
+        );
     }
 
     /**
      * Every command of the command language.
      */
-    private function commands(CommandLog $log): Registry
+    public function commands(): Registry
     {
+        $log = new CommandLog($this->connection);
+        $routeOptions = new RouteOptions($this->layouts, $this->templates);
         $registry = new Registry();
         $registry->add(
             new HelpCommand($registry),
@@ -83,6 +122,22 @@ final readonly class Kernel
             new ConfigListCommand($this->settings),
             new ConfigSetCommand(),
             new ConfigResetCommand(),
+            new LayoutListCommand($this->layouts),
+            new LayoutShowCommand($this->layouts),
+            new LayoutCreateCommand(),
+            new LayoutRemoveCommand($this->layouts),
+            new RegionAddCommand($this->layouts),
+            new RegionRemoveCommand($this->layouts),
+            new ColumnAddCommand($this->layouts),
+            new ColumnSetCommand($this->layouts),
+            new ColumnRemoveCommand($this->layouts),
+            new BlockCreateCommand($this->layouts),
+            new BlockSetCommand(),
+            new BlockRemoveCommand(),
+            new RouteListCommand($this->routes),
+            new RouteCreateCommand($routeOptions),
+            new RouteSetCommand($routeOptions),
+            new RouteRemoveCommand(),
         );
 
         return $registry;

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="{{ settings['site.language'] }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title ? title ~ ' – ' ~ settings['site.name'] : settings['site.name'] }}</title>
+    <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+{% for region in layout.regions %}
+    {% set element = region.name in ['header', 'main', 'footer'] ? region.name : 'section' %}
+    <{{ element }} class="region region-{{ region.name }}">
+        {% include 'parts/blocks.html.twig' with {blocks: region.blocks} only %}
+        {% if region.columns %}
+            <div class="columns">
+                {% for column in region.columns %}
+                    <div class="column column-{{ column.width }}">
+                        {% include 'parts/blocks.html.twig' with {blocks: column.blocks} only %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </{{ element }}>
+{% endfor %}
+</body>
+</html>

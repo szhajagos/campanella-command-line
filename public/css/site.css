@@ -1,0 +1,38 @@
+/* Basic look of a Campanella site: regions below each other, columns on a grid of twelve. */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    color: #1d1d1f;
+    background: #fff;
+    font: 1.0625rem/1.6 system-ui, sans-serif;
+}
+
+.region { max-width: 72rem; margin: 0 auto; padding: 1rem 1.25rem; }
+.region-header { border-bottom: 1px solid #d5d5da; }
+.region-footer { border-top: 1px solid #d5d5da; font-size: 0.9375rem; }
+
+.columns { display: grid; gap: 1.5rem; }
+.column { min-width: 0; }
+
+.block { overflow-wrap: break-word; }
+.block + .block { margin-top: 1.5rem; }
+.block > :first-child { margin-top: 0; }
+.block > :last-child { margin-bottom: 0; }
+.block img { max-width: 100%; height: auto; }
+
+@media (min-width: 48rem) {
+    .columns { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .column-1 { grid-column: span 1; }
+    .column-2 { grid-column: span 2; }
+    .column-3 { grid-column: span 3; }
+    .column-4 { grid-column: span 4; }
+    .column-5 { grid-column: span 5; }
+    .column-6 { grid-column: span 6; }
+    .column-7 { grid-column: span 7; }
+    .column-8 { grid-column: span 8; }
+    .column-9 { grid-column: span 9; }
+    .column-10 { grid-column: span 10; }
+    .column-11 { grid-column: span 11; }
+    .column-12 { grid-column: span 12; }
+}

@@ -25,13 +25,15 @@ This document collects the plans for Campanella command-line. Versions follow [S
 - [x] Command bus: parse, validate, execute
 - [x] Command log (audit trail) with dry run and undo
 - [x] `bin/campanella` CLI entry point
-- [ ] Layouts, regions, columns and blocks
-- [ ] Routes: URL patterns bound to templates and content queries
+- [x] Layouts, regions, columns and blocks
+- [x] Routes: URL patterns bound to layouts and templates
 
 ## 0.2 — Content and templates
 
 - [ ] Content items with revisions
-- [ ] Twig templates and front-end rendering
+- [ ] Content queries for routes and blocks (`route bind / show=latest-news limit=10`)
+- [ ] Templates for articles and lists (the basic page template is done)
+- [ ] Moving and reordering blocks and regions
 - [ ] Menus and taxonomies (tags)
 - [ ] Batch scripts (`.ccl` files) with variables and comments, run as one transaction
 

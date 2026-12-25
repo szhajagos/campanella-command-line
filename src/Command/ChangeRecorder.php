@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Campanella\Command;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 
 /**
  * Writes to the database and remembers each row as it was before and after.
@@ -17,6 +19,42 @@ final class ChangeRecorder
     public private(set) array $changes = [];
 
     public function __construct(private readonly Connection $connection) {}
+
+    /**
+     * Creates a row that must not exist yet.
+     *
+     * @param array<string, string|int> $key
+     * @param Row                       $values
+     */
+    public function create(string $table, array $key, array $values): void
+    {
+        if ($this->exists($table, $key)) {
+            throw self::duplicate($table, $key);
+        }
+        $this->write($table, $key, null, $values);
+    }
+
+    /**
+     * Creates a row whose "id" column is filled by the database.
+     *
+     * @param Row $values
+     */
+    public function createWithId(string $table, array $values): int
+    {
+        $this->connection->insert($this->connection->quoteSingleIdentifier($table), $this->quoteColumns($values));
+        $id = (int) $this->connection->lastInsertId();
+        $this->changes[] = new Change($table, ['id' => $id], null, $this->read($table, ['id' => $id]));
+
+        return $id;
+    }
+
+    /**
+     * @param array<string, string|int> $key
+     */
+    public function exists(string $table, array $key): bool
+    {
+        return $this->read($table, $key) !== null;
+    }
 
     /**
      * Creates the row, or updates the given columns if it exists.
@@ -67,20 +105,44 @@ final class ChangeRecorder
     {
         $quotedTable = $this->connection->quoteSingleIdentifier($table);
 
-        if ($values === null) {
-            if ($before !== null) {
-                $this->connection->delete($quotedTable, $this->quoteColumns($key));
+        try {
+            if ($values === null) {
+                if ($before !== null) {
+                    $this->connection->delete($quotedTable, $this->quoteColumns($key));
+                }
+            } elseif ($before === null) {
+                $this->connection->insert($quotedTable, $this->quoteColumns([...$values, ...$key]));
+            } elseif ($values !== []) {
+                $this->connection->update($quotedTable, $this->quoteColumns($values), $this->quoteColumns($key));
             }
-        } elseif ($before === null) {
-            $this->connection->insert($quotedTable, $this->quoteColumns([...$values, ...$key]));
-        } elseif ($values !== []) {
-            $this->connection->update($quotedTable, $this->quoteColumns($values), $this->quoteColumns($key));
+        } catch (ForeignKeyConstraintViolationException $exception) {
+            throw new CommandError(\sprintf(
+                $values === null
+                    ? 'The %s %s cannot be removed, because something still belongs to it. Remove that first.'
+                    : 'The %s %s cannot be restored, because something it belongs to is missing.',
+                str_replace('_', ' ', $table),
+                implode(', ', $key),
+            ), previous: $exception);
+        } catch (UniqueConstraintViolationException) {
+            throw self::duplicate($table, $key);
         }
 
         $after = $this->read($table, $key);
         if ($after !== $before) {
             $this->changes[] = new Change($table, $key, $before, $after);
         }
+    }
+
+    /**
+     * @param array<string, string|int> $key
+     */
+    private static function duplicate(string $table, array $key): CommandError
+    {
+        return new CommandError(\sprintf(
+            'The %s %s already exists, or there is one that means the same.',
+            str_replace('_', ' ', $table),
+            implode(', ', $key),
+        ));
     }
 
     /**

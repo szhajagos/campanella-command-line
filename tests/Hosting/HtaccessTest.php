@@ -12,9 +12,9 @@ use PHPUnit\Framework\TestCase;
  */
 final class HtaccessTest extends TestCase
 {
-    public function testTheStartPageIsReachable(): void
+    public function testTheFrontControllerAnswers(): void
     {
-        [$status, $body] = $this->get('/');
+        [$status, $body] = $this->get('/_status');
 
         self::assertSame(200, $status);
         self::assertStringContainsString('Campanella command-line is running.', $body);
@@ -22,9 +22,14 @@ final class HtaccessTest extends TestCase
 
     public function testTheAuthorizationHeaderReachesPhp(): void
     {
-        [, $body] = $this->get('/', ['Authorization: Bearer example']);
+        [, $body] = $this->get('/_status', ['Authorization: Bearer example']);
 
         self::assertStringContainsString('Authorization header: received', $body);
+    }
+
+    public function testStylesheetsAreServed(): void
+    {
+        self::assertSame(200, $this->get('/css/site.css')[0]);
     }
 
     #[DataProvider('frontControllerPaths')]
@@ -38,7 +43,7 @@ final class HtaccessTest extends TestCase
      */
     public static function frontControllerPaths(): iterable
     {
-        foreach (['/news/example', '/mcp', '/.well-known/oauth-authorization-server'] as $path) {
+        foreach (['/_missing/example', '/mcp', '/.well-known/oauth-authorization-server'] as $path) {
             yield $path => [$path];
         }
     }
@@ -60,7 +65,7 @@ final class HtaccessTest extends TestCase
         $paths = [
             '/.env', '/.env.example', '/.git/config', '/.htaccess', '/composer.json', '/composer.lock', '/compose.yaml',
             '/README.md', '/LICENSE', '/phpunit.dist.xml', '/phpstan.dist.neon', '/bin/campanella',
-            '/src/', '/src/Core/Kernel.php', '/vendor/autoload.php', '/vendor/composer/installed.json',
+            '/src/', '/templates/page.html.twig', '/src/Core/Kernel.php', '/vendor/autoload.php', '/vendor/composer/installed.json',
             '/database/migrations/', '/docker/db/test-database.sql', '/docs/README.md', '/tests/Hosting/HtaccessTest.php',
             '/public/', '/public/index.php', '/%73rc/Core/Kernel.php', '//src/Core/Kernel.php',
         ];

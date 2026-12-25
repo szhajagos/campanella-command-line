@@ -19,7 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MariaDB connection and versioned migrations.
 - Command language with a text and a JSON form, run with `bin/campanella exec`.
 - Command bus with permission check, command log, dry run (`--dry-run`), `undo` and `redo`.
-- Commands `help`, `log`, `config list`, `config set` and `config reset`; the start page shows the site name and slogan.
+- Commands `help`, `log`, `config list`, `config set` and `config reset`, with settings for the name, slogan and language of the site.
+- Layouts with regions, columns and blocks (`layout …` and `block …` commands).
+- Routes: addresses, optionally with variables, that show a layout (`route …` commands).
+- Page template with a responsive twelve-column grid, and a status page at `/_status`.
 
 ### Changed
 
@@ -32,3 +35,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - `.htaccess` rules make only the contents of `public/` reachable from the web.
+- HTML blocks are cleaned of scripts and other unsafe parts, and pages are sent with a Content Security Policy.

@@ -16,9 +16,21 @@ final readonly class Arguments
 
     public function text(string $name): string
     {
+        return $this->optionalText($name) ?? throw new \LogicException(\sprintf('"%s" is not required.', $name));
+    }
+
+    public function optionalText(string $name): ?string
+    {
         $value = $this->values[$name] ?? null;
 
-        return \is_string($value) ? $value : throw new \LogicException(\sprintf('"%s" is not a text argument.', $name));
+        return \is_string($value) || $value === null
+            ? $value
+            : throw new \LogicException(\sprintf('"%s" is not a text argument.', $name));
+    }
+
+    public function integer(string $name): int
+    {
+        return $this->optionalInteger($name) ?? throw new \LogicException(\sprintf('"%s" is not required.', $name));
     }
 
     public function optionalInteger(string $name): ?int

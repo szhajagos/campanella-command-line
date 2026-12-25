@@ -6,7 +6,7 @@ Every change to a site — adding a column to a layout region, placing a block, 
 
 A built-in **AI user** can sign in to the system like any other user. Depending on the permissions granted by the administrator, it can write and publish content, tag related stories, build menus, promote important news to the front page, and create timelines or infographics.
 
-> **Status:** early development, not usable as a CMS yet. The project skeleton, the development environment and the command bus with its log, dry run and undo are in place; layouts and routes are next. See [ROADMAP.md](ROADMAP.md).
+> **Status:** early development, not usable as a CMS yet. The project skeleton, the development environment and the command bus with its log, dry run and undo, and layouts, blocks and routes are in place; articles and other content are next. See [ROADMAP.md](ROADMAP.md).
 
 ## Key ideas
 
@@ -21,8 +21,7 @@ A built-in **AI user** can sign in to the system like any other user. Depending 
 ```
 layout home region main add-column width=4
 block create region=sidebar type=html content="Latest news"
-route create /news/{slug} template=article
-route bind / show=latest-news limit=10
+route create /about layout=home title="About us"
 ```
 
 ## Try the development version
@@ -39,7 +38,7 @@ docker compose exec web bin/campanella exec config set site.name "Evening Bell"
 docker compose exec web bin/campanella exec undo
 ```
 
-The site is at <http://localhost:8110>. See [Development setup](docs/developer/development-setup.md) for details.
+The site is at <http://localhost:8110>. To build a page, follow [A first page](docs/developer/command-language.md#a-first-page). See [Development setup](docs/developer/development-setup.md) for details.
 
 ## Requirements
 

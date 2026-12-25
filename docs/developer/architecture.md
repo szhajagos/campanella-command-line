@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: the command bus and the command log exist; the rest is planned.
+> Status: the command bus, the command log, layouts and routes exist; the rest is planned.
 
 ## Principle: everything is a command
 
@@ -47,7 +47,8 @@ A batch script runs inside one database transaction: either all commands succeed
 
 - **PHP 8.4.** Property hooks and asymmetric visibility are useful for a clean domain model.
 - **Composer** with **Symfony components** (Console, and others as needed).
-- **Twig** for templates.
+- **Twig** for templates, in `templates/`. A page template is a `*.html.twig` file directly in that folder.
+- **Symfony HtmlSanitizer** for HTML blocks. Pages are also sent with a Content Security Policy that forbids scripts, so that text from outside sources cannot run code in a visitor's browser.
 - **Doctrine DBAL** for database access.
 - **MariaDB 11.4** as the only supported database; the tests run on MariaDB, too.
 - **Doctrine Migrations** for versioned schema changes (see [ADR 0004](adr/0004-core-libraries.md)).
@@ -65,7 +66,7 @@ Campanella must run on shared hosting where the web root cannot be changed. The 
 
 The Docker development environment simulates this hosting, and automated tests check the rules (see [Development setup](development-setup.md)). `/mcp` is answered by the front controller, `public/index.php`, once the endpoint exists.
 
-The names of the internal folders (`src`, `docs`, `tests` and so on) are reserved and cannot be used as page addresses at the top level.
+Some first segments, such as `docs`, `admin` and `mcp`, are reserved and cannot be used in routes; `PathPattern` holds the list. `/_status` shows whether the site works, with details in debug mode only.
 
 ## Main data model (first draft)
 

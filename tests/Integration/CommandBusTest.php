@@ -103,7 +103,8 @@ final class CommandBusTest extends DatabaseTestCase
         $this->send('config set site.slogan S');
         $this->send('undo 1');
 
-        self::assertSame(['site.name' => 'Campanella command-line', 'site.slogan' => 'S'], new Settings($this->connection)->all());
+        $settings = new Settings($this->connection)->all();
+        self::assertSame(['Campanella command-line', 'S'], [$settings['site.name'], $settings['site.slogan']]);
     }
 
     public function testUndoRefusesToOverwriteALaterChange(): void
