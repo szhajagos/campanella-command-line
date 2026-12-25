@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Requests refused by `.htaccess` no longer reach PHP on hosting that sets its own error pages, such as cPanel.
+
 ### Security
 
 - `.htaccess` rules make only the contents of `public/` reachable from the web.

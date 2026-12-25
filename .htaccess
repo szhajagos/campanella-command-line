@@ -5,6 +5,12 @@
 
 Options -Indexes -MultiViews
 
+# Hosting providers often set their own error pages, such as /403.shtml. The rules
+# below would send those to the front controller, so a refused request would still
+# reach PHP. With "default" Apache answers it by itself.
+ErrorDocument 403 default
+ErrorDocument 404 default
+
 # Internal folders. This works without mod_rewrite, too.
 RedirectMatch 404 ^/(src|vendor|config|database|docker|docs|tests|templates|bin|var|\.git|\.github)(/|$)
 

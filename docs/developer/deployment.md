@@ -16,7 +16,7 @@ git --version
 ls -d /usr/bin/php* /usr/local/bin/php* /opt/*/bin/php* 2>/dev/null
 ```
 
-- The PHP version on the command line can differ from the one that serves the site. Both must be 8.4. If `php` is older, use the full path of the 8.4 one in every command, such as `/usr/bin/php8.4 bin/campanella …`.
+- The PHP version on the command line can differ from the one that serves the site. Both must be 8.4. If `php` is older, use the full path of the 8.4 one in every command, such as `/usr/bin/php8.4 bin/campanella …`. The same goes for Composer. On cPanel: `/opt/cpanel/ea-php84/root/usr/bin/php /usr/local/bin/composer …`.
 - `pdo_mysql`, `dom` and `iconv` must be in the list.
 - If Composer is missing, install it in your home folder, outside the web root, as described at <https://getcomposer.org/download/>.
 
@@ -30,12 +30,37 @@ In the control panel of the hosting:
 
 ## 3. Install
 
-The web root must be empty. Look first; providers often put a placeholder page there.
+Look into the web root first:
 
 ```
 ls -la ~/WEBROOT
+```
+
+If it is empty:
+
+```
 git clone https://github.com/szhajagos/campanella-command-line.git ~/WEBROOT
 cd ~/WEBROOT
+```
+
+On cPanel it already holds folders such as `.well-known` and a generated `.htaccess` with the PHP settings, which must be kept below our rules:
+
+```
+cd ~/WEBROOT
+git init -b main
+git remote add origin https://github.com/szhajagos/campanella-command-line.git
+git fetch origin main
+mv .htaccess ~/htaccess-cpanel.txt
+git checkout main
+cat ~/htaccess-cpanel.txt >> .htaccess
+git diff --stat
+```
+
+The last command must show only added lines in `.htaccess`. Stop if the folder holds anything else that you do not know.
+
+Then, in both cases:
+
+```
 composer install --no-dev --optimize-autoloader
 cp .env.example .env
 chmod 600 .env
@@ -71,9 +96,11 @@ Save the database first, to a folder outside the web root. The command asks for 
 mkdir -p -m 700 ~/backups
 mysqldump --single-transaction -h DB_HOST -u DB_USER -p DB_NAME > ~/backups/campanella-$(date +%F-%H%M).sql
 cd ~/WEBROOT
-git pull --ff-only
+git pull --ff-only --autostash
 composer install --no-dev --optimize-autoloader
 php bin/campanella database:migrate --dry-run
 php bin/campanella database:migrate
 php bin/campanella system:status
 ```
+
+`--autostash` keeps the lines that cPanel added to `.htaccess`. If git reports a conflict in that file, the site shows an error on every page until the marked lines are put right. Repeat the check from step 4 after every update that changes `.htaccess`.
