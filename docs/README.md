@@ -11,6 +11,7 @@
   - [0002 AI integration through an MCP server](developer/adr/0002-ai-via-mcp-server.md)
   - [0003 Reuse the MCP and OAuth design of an earlier project](developer/adr/0003-reuse-mcp-oauth-from-earlier-project.md)
   - [0004 Libraries of the core](developer/adr/0004-core-libraries.md)
+  - [0005 Undo from recorded changes](developer/adr/0005-undo-from-recorded-changes.md)
 
 ## Guide
 

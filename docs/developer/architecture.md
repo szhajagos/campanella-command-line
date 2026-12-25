@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: draft, planning phase.
+> Status: the command bus and the command log exist; the rest is planned.
 
 ## Principle: everything is a command
 
@@ -23,15 +23,25 @@ MCP (AI) ────┘                                                        
 
 Each executed command is stored with:
 
-- the user who ran it and the permission that allowed it,
+- the user who ran it and the permission it needs,
 - the time and the source (CLI, web console, MCP),
 - the input, the result and the data needed to undo it.
 
+Read-only commands and dry runs are not logged. Refused attempts (missing permission) and failed commands are.
+
+A command changes the database only through the change recorder, which stores each row as it was before and after. Undo and redo are built on these records, so commands need no undo code of their own (see [ADR 0005](adr/0005-undo-from-recorded-changes.md)).
+
 The log enables audit, undo/redo, and rebuilding a site by replaying commands.
+
+## Adding a command
+
+1. Implement `Campanella\Command\Command`: `definition()` describes the text form, the parameters and the permission; `execute()` does the work.
+2. Write to the database only with `$context->changes`. Throw a `CommandError` for problems the user can fix.
+3. Register it in `Campanella\Core\Kernel::commands()`. Parsing, validation, help, permission check, log, dry run and undo then work by themselves.
 
 ## Batches and transactions
 
-A batch script runs inside one database transaction: either all commands succeed or none are applied. `--dry-run` executes validation and shows the planned changes without writing.
+A batch script runs inside one database transaction: either all commands succeed or none are applied. `--dry-run` runs the command inside a transaction, shows the changes and rolls everything back. Batch scripts are planned; dry run already works for single commands.
 
 ## Technology
 

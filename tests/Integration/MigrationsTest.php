@@ -34,6 +34,7 @@ final class MigrationsTest extends DatabaseTestCase
 
         self::assertSame(0, $tester->execute([]));
         self::assertSame([], $migrations->pending());
+        self::assertFalse($this->connection->isTransactionActive(), 'Every migration must set isTransactional() to false.');
     }
 
     public function testTheSessionIsStrictAndUsesUtc(): void

@@ -6,6 +6,8 @@ namespace Campanella\Http;
 
 use Campanella\Core\SystemStatus;
 use Campanella\Core\Version;
+use Campanella\Site\Setting;
+use Campanella\Site\Settings;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -16,6 +18,7 @@ final readonly class FrontController
 {
     public function __construct(
         private SystemStatus $status,
+        private Settings $settings,
         private bool $debug,
     ) {}
 
@@ -25,7 +28,15 @@ final readonly class FrontController
             return $this->text('Page not found.', Response::HTTP_NOT_FOUND);
         }
 
-        $lines = [Version::NAME . ' is running.'];
+        try {
+            $settings = $this->settings->all();
+            $lines = array_filter([$settings[Setting::SiteName->value], $settings[Setting::SiteSlogan->value]]);
+            $lines[] = '';
+        } catch (\Doctrine\DBAL\Exception) {
+            // The start page must also work before the database is set up.
+            $lines = [];
+        }
+        $lines[] = Version::NAME . ' is running.';
 
         // Technical details help an attacker, so they are shown in debug mode only.
         if ($this->debug) {

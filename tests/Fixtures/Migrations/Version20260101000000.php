@@ -13,4 +13,9 @@ final class Version20260101000000 extends AbstractMigration
     {
         $this->addSql('CREATE TABLE example (id INT PRIMARY KEY, name VARCHAR(5) NOT NULL)');
     }
+
+    public function isTransactional(): bool
+    {
+        return false;
+    }
 }

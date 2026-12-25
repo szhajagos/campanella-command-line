@@ -19,7 +19,9 @@ jobs:
       - name: Start the development environment
         run: docker compose up -d --build --wait
       - name: Check the installation
-        run: docker compose exec -T web bin/campanella system:status
+        run: |
+          docker compose exec -T web bin/campanella database:migrate
+          docker compose exec -T web bin/campanella system:status
       - name: Coding standard
         run: docker compose exec -T web composer cs
       - name: Static analysis

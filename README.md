@@ -6,7 +6,7 @@ Every change to a site — adding a column to a layout region, placing a block, 
 
 A built-in **AI user** can sign in to the system like any other user. Depending on the permissions granted by the administrator, it can write and publish content, tag related stories, build menus, promote important news to the front page, and create timelines or infographics.
 
-> **Status:** early development, not usable as a CMS yet. The project skeleton, the development environment and the database connection are in place; the command bus is next. See [ROADMAP.md](ROADMAP.md).
+> **Status:** early development, not usable as a CMS yet. The project skeleton, the development environment and the command bus with its log, dry run and undo are in place; layouts and routes are next. See [ROADMAP.md](ROADMAP.md).
 
 ## Key ideas
 
@@ -34,7 +34,9 @@ git clone https://github.com/szhajagos/campanella-command-line.git
 cd campanella-command-line
 docker compose run --rm composer install
 docker compose up -d --build --wait
-docker compose exec web bin/campanella system:status
+docker compose exec web bin/campanella database:migrate
+docker compose exec web bin/campanella exec config set site.name "Evening Bell"
+docker compose exec web bin/campanella exec undo
 ```
 
 The site is at <http://localhost:8110>. See [Development setup](docs/developer/development-setup.md) for details.

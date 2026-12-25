@@ -9,6 +9,7 @@ Run these in the project folder:
 ```
 docker compose run --rm composer install
 docker compose up -d --build --wait
+docker compose exec web bin/campanella database:migrate
 docker compose exec web bin/campanella system:status
 ```
 
@@ -30,6 +31,7 @@ The `web` container behaves like shared hosting with a fixed `public_html`: the 
 | Command | Purpose |
 |---|---|
 | `docker compose exec web bin/campanella list` | list the available commands |
+| `docker compose exec web bin/campanella exec help` | list the commands of the [command language](command-language.md) |
 | `docker compose exec web bin/campanella database:migrate` | apply pending schema changes; `--dry-run` only lists them |
 | `docker compose exec web bin/campanella database:generate-migration` | create an empty migration class (development only) |
 | `docker compose exec web composer check` | coding standard, static analysis and tests |

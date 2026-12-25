@@ -9,6 +9,7 @@ use Campanella\Core\SystemStatus;
 use Campanella\Database\ConnectionFactory;
 use Campanella\Database\Migrations;
 use Campanella\Http\FrontController;
+use Campanella\Site\Settings;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -16,6 +17,7 @@ final class StatusTest extends DatabaseTestCase
 {
     public function testAWorkingInstallationIsHealthy(): void
     {
+        new Migrations($this->connection, \dirname(__DIR__, 2) . '/database/migrations')->migrate();
         $tester = new CommandTester(new StatusCommand($this->systemStatus()));
 
         self::assertSame(0, $tester->execute([]));
@@ -32,8 +34,8 @@ final class StatusTest extends DatabaseTestCase
 
     public function testTechnicalDetailsAreHiddenOutsideDebugMode(): void
     {
-        $public = new FrontController($this->systemStatus(), debug: false)->handle(Request::create('/'));
-        $debug = new FrontController($this->systemStatus(), debug: true)->handle(Request::create('/'));
+        $public = new FrontController($this->systemStatus(), new Settings($this->connection), debug: false)->handle(Request::create('/'));
+        $debug = new FrontController($this->systemStatus(), new Settings($this->connection), debug: true)->handle(Request::create('/'));
 
         self::assertStringNotContainsString(\PHP_VERSION, (string) $public->getContent());
         self::assertStringContainsString(\PHP_VERSION, (string) $debug->getContent());

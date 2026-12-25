@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `bin/campanella` command-line tool with `system:status` and `database:migrate` (with `--dry-run`).
 - Configuration from environment variables or a `.env` file.
 - MariaDB connection and versioned migrations.
+- Command language with a text and a JSON form, run with `bin/campanella exec`.
+- Command bus with permission check, command log, dry run (`--dry-run`), `undo` and `redo`.
+- Commands `help`, `log`, `config list`, `config set` and `config reset`; the start page shows the site name and slogan.
 
 ### Changed
 
