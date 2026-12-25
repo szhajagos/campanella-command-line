@@ -30,6 +30,7 @@ final class HtaccessTest extends TestCase
     public function testStylesheetsAreServed(): void
     {
         self::assertSame(200, $this->get('/css/site.css')[0]);
+        self::assertSame(200, $this->get('/lib/bootstrap/bootstrap.min.css')[0]);
     }
 
     #[DataProvider('frontControllerPaths')]

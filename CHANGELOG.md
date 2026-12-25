@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Project planning documents: README, ROADMAP, CHANGELOG and LICENSE.
 - Initial developer documentation: architecture, command language and AI user concepts.
-- Architecture decision records 0001–0004.
+- Architecture decision records 0001–0006.
 - Project skeleton with Composer, coding standard, static analysis, tests and continuous integration.
 - Docker development environment that simulates shared hosting: the project root is the web root and `.htaccess` is active.
 - `bin/campanella` command-line tool with `system:status` and `database:migrate` (with `--dry-run`).
@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Commands `help`, `log`, `config list`, `config set` and `config reset`, with settings for the name, slogan and language of the site.
 - Layouts with regions, columns and blocks (`layout …` and `block …` commands).
 - Routes: addresses, optionally with variables, that show a layout (`route …` commands).
-- Page template with a responsive twelve-column grid, and a status page at `/_status`.
+- Page template based on Bootstrap 5.3 with a responsive twelve-column grid, and a status page at `/_status`.
 
 ### Changed
 

@@ -15,7 +15,7 @@ final readonly class PathPattern
      * First segments that belong to the system or that .htaccess does not let through.
      */
     private const array RESERVED = [
-        'admin', 'bin', 'config', 'css', 'database', 'docker', 'docs', 'mcp', 'oauth',
+        'admin', 'bin', 'config', 'css', 'database', 'docker', 'docs', 'lib', 'mcp', 'oauth',
         'public', 'src', 'templates', 'tests', 'var', 'vendor',
     ];
 

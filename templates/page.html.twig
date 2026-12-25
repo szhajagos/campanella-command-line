@@ -4,17 +4,18 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ title ? title ~ ' – ' ~ settings['site.name'] : settings['site.name'] }}</title>
+    <link rel="stylesheet" href="/lib/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="/css/site.css">
 </head>
 <body>
 {% for region in layout.regions %}
     {% set element = region.name in ['header', 'main', 'footer'] ? region.name : 'section' %}
-    <{{ element }} class="region region-{{ region.name }}">
+    <{{ element }} class="region region-{{ region.name }} container py-3">
         {% include 'parts/blocks.html.twig' with {blocks: region.blocks} only %}
         {% if region.columns %}
-            <div class="columns">
+            <div class="row g-4">
                 {% for column in region.columns %}
-                    <div class="column column-{{ column.width }}">
+                    <div class="col-md-{{ column.width }}">
                         {% include 'parts/blocks.html.twig' with {blocks: column.blocks} only %}
                     </div>
                 {% endfor %}

@@ -12,6 +12,7 @@
   - [0003 Reuse the MCP and OAuth design of an earlier project](developer/adr/0003-reuse-mcp-oauth-from-earlier-project.md)
   - [0004 Libraries of the core](developer/adr/0004-core-libraries.md)
   - [0005 Undo from recorded changes](developer/adr/0005-undo-from-recorded-changes.md)
+  - [0006 Bootstrap for the look of the pages](developer/adr/0006-bootstrap.md)
 
 ## Guide
 

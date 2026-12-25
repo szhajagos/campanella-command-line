@@ -48,6 +48,7 @@ A batch script runs inside one database transaction: either all commands succeed
 - **PHP 8.4.** Property hooks and asymmetric visibility are useful for a clean domain model.
 - **Composer** with **Symfony components** (Console, and others as needed).
 - **Twig** for templates, in `templates/`. A page template is a `*.html.twig` file directly in that folder.
+- **Bootstrap 5.3** (CSS only) for the look of the pages, served from `public/lib/bootstrap` (see [ADR 0006](adr/0006-bootstrap.md)). `public/css/site.css` holds the few rules of our own.
 - **Symfony HtmlSanitizer** for HTML blocks. Pages are also sent with a Content Security Policy that forbids scripts, so that text from outside sources cannot run code in a visitor's browser.
 - **Doctrine DBAL** for database access.
 - **MariaDB 11.4** as the only supported database; the tests run on MariaDB, too.

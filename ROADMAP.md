@@ -9,6 +9,7 @@ This document collects the plans for Campanella command-line. Versions follow [S
 | Language | PHP 8.4 (the maximum available on the target hosting) |
 | Database | MariaDB 11.4 |
 | Dependencies | Composer, Symfony components, Twig |
+| Styling | Bootstrap 5.3, served from the site itself |
 | License | MIT |
 | AI integration | Campanella exposes an MCP server; the AI connects as a connector. No AI API key needed. |
 | Repository | https://github.com/szhajagos/campanella-command-line |

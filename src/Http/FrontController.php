@@ -80,8 +80,9 @@ final readonly class FrontController
 
         return new Response($html, Response::HTTP_OK, [
             'Content-Type' => 'text/html; charset=UTF-8',
+            // Bootstrap contains its icons as data: images.
             // A second line of defence behind the cleaning of HTML blocks: no scripts at all.
-            'Content-Security-Policy' => "default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; img-src 'self' https:; media-src 'self' https:; frame-ancestors 'self'",
+            'Content-Security-Policy' => "default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; img-src 'self' https: data:; media-src 'self' https:; frame-ancestors 'self'",
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'X-Content-Type-Options' => 'nosniff',
         ]);
