@@ -6,7 +6,7 @@ Every change to a site — adding a column to a layout region, placing a block, 
 
 A built-in **AI user** can sign in to the system like any other user. Depending on the permissions granted by the administrator, it can write and publish content, tag related stories, build menus, promote important news to the front page, and create timelines or infographics.
 
-> **Status:** early development, not usable as a CMS yet. The project skeleton, the development environment and the command bus with its log, dry run and undo, and layouts, blocks and routes are in place; articles and other content are next. See [ROADMAP.md](ROADMAP.md).
+> **Status:** version 0.1, not usable as a complete CMS yet. The command bus with its log, dry run and undo, layouts, blocks and routes work; articles and other content are next. See [ROADMAP.md](ROADMAP.md).
 
 ## Key ideas
 

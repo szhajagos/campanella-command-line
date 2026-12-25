@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [0.1.0] - 2026-12-25
+
+### Added
+
 - Project planning documents: README, ROADMAP, CHANGELOG and LICENSE.
 - Initial developer documentation: architecture, command language and AI user concepts.
 - Architecture decision records 0001–0006.
@@ -24,12 +38,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Layouts with regions, columns and blocks (`layout …` and `block …` commands).
 - Routes: addresses, optionally with variables, that show a layout (`route …` commands).
 - Page template based on Bootstrap 5.3 with a responsive twelve-column grid, and a status page at `/_status`.
-
-### Changed
-
-### Deprecated
-
-### Removed
 
 ### Fixed
 

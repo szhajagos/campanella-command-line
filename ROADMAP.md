@@ -13,15 +13,15 @@ This document collects the plans for Campanella command-line. Versions follow [S
 | License | MIT |
 | AI integration | Campanella exposes an MCP server; the AI connects as a connector. No AI API key needed. |
 | Repository | https://github.com/szhajagos/campanella-command-line |
-| Test hosting | A subdomain of mcpadventure.com (to be created) |
+| Test hosting | https://campanella.mcpadventure.com |
 | MCP stack | Official PHP MCP SDK (`mcp/sdk`), Streamable HTTP transport, PSR-7 (`nyholm/psr7`), SAPI emitter (`laminas/laminas-httphandlerrunner`) |
 | AI sign-in | Own OAuth 2.1 authorization server, ported from the author's earlier MCP project |
 
-## 0.1 — Core and command bus
+## 0.1 — Core and command bus (done, 2026-12-25)
 
 - [x] Project skeleton, Composer setup, coding standards, CI (tests, static analysis)
 - [x] Docker development environment with a hosting simulation (project root as web root, `.htaccess` active)
-- [ ] Deployment to shared hosting with a fixed `public_html`: `.htaccess` blocks `src/`, `vendor/`, `config/`, database files and hidden files, and forwards the `Authorization` header to PHP
+- [x] Deployment to shared hosting with a fixed `public_html`: `.htaccess` blocks `src/`, `vendor/`, `config/`, database files and hidden files, and forwards the `Authorization` header to PHP
 - [x] Configuration and database connection, versioned migrations
 - [x] Command bus: parse, validate, execute
 - [x] Command log (audit trail) with dry run and undo
