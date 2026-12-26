@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [0.5.0] - 2026-12-26
+
+### Added
+
 - Overview as the start page of the admin area: waiting proposals, articles with their status, pages and menus. Everyone sees only what their permissions allow.
 - News sources (`source …` commands): RSS and Atom feeds, JSON APIs, letters and webhooks. `bin/campanella news:fetch` fetches them from a scheduled task, `news:receive` takes letters from the mail server, and `source:key` sets keys.
 - Incoming news (`news …` commands) with a search, and with the news that several sources tell shown once. The overview shows the latest ones and how the sources work.
@@ -23,12 +37,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `article …` commands from before this version cannot be undone any more.
 - Addresses starting with `/hooks` are reserved for the system.
 - The web console has moved from `/admin` to `/admin/console`.
-
-### Deprecated
-
-### Removed
-
-### Fixed
 
 ### Security
 

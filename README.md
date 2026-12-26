@@ -6,7 +6,7 @@ Every change to a site — adding a column to a layout region, placing a block, 
 
 A built-in **AI user** can sign in to the system like any other user. Depending on the permissions granted by the administrator, and with approval if they want it, it can write and publish content, tag related stories, build menus, promote important news to the front page, and create timelines or infographics.
 
-> **Status:** version 0.4, not usable as a complete CMS yet. The command bus with its log, dry run and undo, layouts, blocks and routes work; so do articles with revisions, news lists, tags, menus, batch scripts, users, roles, permissions and the web console. An AI assistant can connect as an [AI user](docs/developer/ai-user.md). [News sources](docs/developer/news-sources.md) bring in news from feeds, APIs, mail and webhooks, and articles name their sources. Grouping news into stories is next. See [ROADMAP.md](ROADMAP.md).
+> **Status:** version 0.5, not usable as a complete CMS yet. The command bus with its log, dry run and undo, layouts, blocks and routes work; so do articles with revisions, news lists, tags, menus, batch scripts, users, roles, permissions and the web console. An AI assistant can connect as an [AI user](docs/developer/ai-user.md). [News sources](docs/developer/news-sources.md) bring in news from feeds, APIs, mail and webhooks, and articles name their sources. Grouping news into stories is next. See [ROADMAP.md](ROADMAP.md).
 
 ## Key ideas
 

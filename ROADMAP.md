@@ -54,7 +54,7 @@ This document collects the plans for Campanella command-line. Versions follow [S
 - [x] Hard limits: the AI cannot change its own permissions or manage users; kill switch
 - [x] Test the MCP endpoint and OAuth sign-in with Claude on the test subdomain
 
-## 0.5 — News ingestion and summaries
+## 0.5 — News ingestion and summaries (done, 2026-12-26)
 
 - [x] Overview of articles, pages, menus and waiting proposals in the admin area
 - [x] Source channels: RSS/Atom, e-mail, APIs, webhooks
