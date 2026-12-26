@@ -38,7 +38,7 @@ This document collects the plans for Campanella command-line. Versions follow [S
 - [x] Menus and taxonomies (tags)
 - [x] Batch scripts (`.ccl` files) with variables and comments, run as one transaction
 
-## 0.3 — Users, roles and permissions
+## 0.3 — Users, roles and permissions (done, 2026-12-26)
 
 - [x] User accounts, roles and fine-grained permissions
 - [x] User #1 is protected and cannot be demoted

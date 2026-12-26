@@ -6,7 +6,7 @@ Every change to a site — adding a column to a layout region, placing a block, 
 
 A built-in **AI user** can sign in to the system like any other user. Depending on the permissions granted by the administrator, it can write and publish content, tag related stories, build menus, promote important news to the front page, and create timelines or infographics.
 
-> **Status:** version 0.2, not usable as a complete CMS yet. The command bus with its log, dry run and undo, layouts, blocks and routes work; so do articles with revisions, news lists, tags, menus and batch scripts. The development version adds users, roles, permissions and the web console. The connection of the AI user is next. See [ROADMAP.md](ROADMAP.md).
+> **Status:** version 0.3, not usable as a complete CMS yet. The command bus with its log, dry run and undo, layouts, blocks and routes work; so do articles with revisions, news lists, tags, menus, batch scripts, users, roles, permissions and the web console. The connection of the AI user is next. See [ROADMAP.md](ROADMAP.md).
 
 ## Key ideas
 
