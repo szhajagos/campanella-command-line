@@ -3,17 +3,22 @@
 #   bin/campanella run docs/examples/roles.ccl
 # Then give one to a user: user anna add-role author
 
-# Writes articles, but cannot publish them.
+# Reads the incoming news and writes articles, but cannot publish them.
 role create author
 role author grant content.read
 role author grant content.write
+role author grant news.read
 
-# Publishes articles and takes care of tags and menus.
+# Publishes articles and takes care of tags, menus and news sources.
 role create editor
 role editor grant content.read
 role editor grant content.write
 role editor grant content.publish
 role editor grant tag.manage
+role editor grant source.read
+role editor grant source.manage
+role editor grant news.read
+role editor grant news.manage
 role editor grant menu.read
 role editor grant menu.edit
 role editor grant log.read

@@ -36,7 +36,7 @@ The block command in JSON form:
 |---|---|---|
 | `help [<command>]` | list the commands you may use, or explain one | `help.read`, which every user has |
 | `config list` | list the settings of the site | `config.read` |
-| `config set <name> <value>` | change a setting (`site.name`, `site.slogan`, `site.language`, `site.timezone`, `site.date-format`) | `config.edit` |
+| `config set <name> <value>` | change a setting (`site.name`, `site.slogan`, `site.language`, `site.timezone`, `site.date-format`, `news.keep-days`) | `config.edit` |
 | `config reset <name>` | return a setting to its default | `config.edit` |
 | `layout list`, `layout show <name>` | list the layouts, or show the parts of one | `layout.read` |
 | `layout create <name>`, `layout remove <name>` | create or remove a layout | `layout.edit` |
@@ -57,8 +57,8 @@ The block command in JSON form:
 | `route unbind <path>` | leave only the layout at an address | `route.edit` |
 | `route remove <path>` | remove an address | `route.edit` |
 | `article list [limit=<1-200>]`, `article show <slug> [revision=<number>]`, `article revisions <slug>` | list the articles, read one, or list its revisions | `content.read` |
-| `article create [<slug>] title=<text> [lead=<text>] [body=<text>] [format=<text or html>]` | create a draft; without a slug it is made from the title | `content.write` |
-| `article set <slug> [title=<text>] [lead=<text>] [body=<text>] [format=<text or html>]` | add a revision with these changes | `content.write` |
+| `article create [<slug>] title=<text> [lead=<text>] [body=<text>] [format=<text or html>] [sources=<numbers and addresses>] [ai=<none, assisted or generated>]` | create a draft; without a slug it is made from the title | `content.write` |
+| `article set <slug> [title=<text>] [lead=<text>] [body=<text>] [format=<text or html>] [sources=<numbers and addresses>] [ai=<none, assisted or generated>]` | add a revision with these changes | `content.write` |
 | `article restore <slug> <revision>` | bring back an earlier revision as the newest one | `content.write` |
 | `article remove <slug>` | remove a draft with all its revisions | `content.write` |
 | `article publish <slug> [revision=<number>]` | show the newest revision, or the given one, to visitors | `content.publish` |
@@ -67,6 +67,14 @@ The block command in JSON form:
 | `tag list` | list the tags | `content.read` |
 | `tag create <name> [slug=<text>]`, `tag rename <slug> <name>`, `tag remove <slug>` | create, rename or remove a tag | `tag.manage` |
 | `article tag <article> <tag>`, `article untag <article> <tag>` | put a tag on an article, or take it off | `tag.manage` |
+| `source list`, `source show <name>` | list the news sources, or show one | `source.read` |
+| `source create <name> type=<feed, json, mail or webhook> [address=<text>] [title=<text>] [minutes=<10-1440>] [header=<text>] [fields=<text>]` | add a [news source](news-sources.md) | `source.manage` |
+| `source set <name> [address=<text>] [title=<text>] [minutes=<10-1440>] [header=<text>] [fields=<text>]` | change one | `source.manage` |
+| `source pause <name>`, `source resume <name>`, `source remove <name>` | stop, start or remove one | `source.manage` |
+| `news list [status=<new, used, dismissed, duplicate or all>] [source=<name>] [search=<text>] [before=<number>] [limit=<1-200>]` | list the incoming news | `news.read` |
+| `news show <numbers>` | read news, such as `news show "12 13"` | `news.read` |
+| `news dismiss <numbers>`, `news restore <numbers>` | put news aside, or bring it back | `news.manage` |
+| `news merge <numbers> <original>`, `news separate <numbers>` | say that news tells the same as another item, or that it does not | `news.manage` |
 | `menu list`, `menu show <menu>` | list the menus, or the items of one | `menu.read` |
 | `menu create <menu>`, `menu remove <menu>` | create a menu, or remove one with its items | `menu.edit` |
 | `menu <menu> add-item label=<text> address=<text> [position=<number>]` | add an item | `menu.edit` |
@@ -136,6 +144,8 @@ article publish first-snow
 - A new article is a draft. Every `article set` adds a revision, and visitors see it only after the next `article publish`. See [ADR 0007](adr/0007-articles-and-content-queries.md).
 - The `content` block is the place of what the address itself shows: an article or a list with leads. A layout has at most one. `list` blocks show the titles only.
 - Tag pages need an address with the variable `{tag}`: `route create /tags/{tag} layout=home`, then `route bind /tags/{tag} show=tag`. The tags below an article link there. `show=latest-news tag=weather` limits any list to one tag.
+- `sources="12 https://example.com/news"` names what an article is based on: numbers from the [news list](news-sources.md) and web addresses. Visitors see them as links below it.
+- An article that an AI user writes or changes gets a label for visitors. A person can change it with `ai=<none, assisted or generated>`, for example after a thorough review.
 - Tags are not part of the revisions; visitors see a change at once.
 - Times are stored in UTC and shown according to `site.timezone` and `site.date-format`, whose letters are those of [PHP](https://www.php.net/manual/en/datetime.format.php).
 

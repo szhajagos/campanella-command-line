@@ -14,5 +14,6 @@ final readonly class NewsItem
         public string $title,
         public string $lead,
         public \DateTimeImmutable $publishedAt,
+        public AiShare $ai,
     ) {}
 }

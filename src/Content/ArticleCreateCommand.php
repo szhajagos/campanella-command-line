@@ -15,7 +15,7 @@ use Campanella\Command\ParameterType;
 
 final readonly class ArticleCreateCommand implements Command
 {
-    public function __construct(private Articles $articles) {}
+    public function __construct(private Articles $articles, private Origins $origins) {}
 
     public function definition(): Definition
     {
@@ -25,6 +25,8 @@ final readonly class ArticleCreateCommand implements Command
             new Parameter('lead', ParameterType::Text, 'Short summary, shown in lists and above the text', required: false),
             new Parameter('body', ParameterType::Text, 'The full text', required: false),
             new Parameter('format', ParameterType::Name, 'Format of the body: text (default) or html', required: false),
+            new Parameter('sources', ParameterType::Text, 'What it is based on: numbers from the news list and web addresses, such as "12 13 https://example.com/news"', required: false),
+            new Parameter('ai', ParameterType::Name, 'Share of an AI in the text, which visitors see: none, assisted or generated; set by itself for AI users', required: false),
         ]);
     }
 
@@ -37,8 +39,11 @@ final readonly class ArticleCreateCommand implements Command
             throw new CommandError(\sprintf('There is already an article named "%s".', $slug));
         }
 
+        $origins = $this->origins->parse($arguments->optionalText('sources') ?? '', $context);
+        $ai = AiShare::decide($context->actor, $arguments->optionalText('ai'));
         $id = $context->changes->createWithId(Articles::TABLE, ['slug' => $slug, 'latest_revision' => 1]);
-        RevisionWriter::insert($id, 1, [...['lead_text' => '', 'body' => '', 'format' => TextFormat::Text->value], ...$text], $context);
+        RevisionWriter::insert($id, 1, [...['lead_text' => '', 'body' => '', 'format' => TextFormat::Text->value], ...$text, ...ArticleText::origin($origins, $ai)], $context);
+        $this->origins->use($origins, $id, $context);
 
         return new Outcome(\sprintf('The article "%s" is created as a draft. To show it to visitors: article publish %1$s', $slug));
     }

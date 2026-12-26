@@ -12,7 +12,7 @@ use Campanella\Command\Context;
 final class RevisionWriter
 {
     /**
-     * @param array<string, string> $text title, lead_text, body and format
+     * @param array<string, string> $text title, lead_text, body, format, sources and ai
      */
     public static function add(Article $article, array $text, Context $context): int
     {
@@ -24,7 +24,7 @@ final class RevisionWriter
     }
 
     /**
-     * @param array<string, string> $text title, lead_text, body and format
+     * @param array<string, string> $text title, lead_text, body, format, sources and ai
      */
     public static function insert(int $articleId, int $number, array $text, Context $context): void
     {

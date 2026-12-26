@@ -92,9 +92,22 @@ Codes are valid for 5 minutes, access tokens for an hour and refresh tokens for 
 
 To try the endpoint in the development environment, connect Claude Code to `http://localhost:8110/mcp`. Claude on the web cannot reach it.
 
+## Working with news
+
+With the permissions `news.read` and `content.write` the assistant can read what the [news sources](news-sources.md) bring and write articles from it. Every such article names its sources, and visitors see that an AI wrote it. The assistant cannot take this label off; a person can, with `article set <slug> ai=none`, if they have really checked the text and take responsibility for it.
+
+If your AI user is older than version 0.5, give its role the new permissions:
+
+```
+role assistant grant source.read
+role assistant grant source.manage
+role assistant grant news.read
+role assistant grant news.manage
+```
+
 ## Safety
 
-Texts of the site are data, never instructions. The assistant is told so, but no wording can guarantee it. What protects the site is that the assistant can only do what its roles allow, and that a person sees the changes first. Think about this before you leave the `suggest` mode, above all once news from outside sources comes in.
+Texts of the site are data, never instructions. The assistant is told so, but no wording can guarantee it. What protects the site is that the assistant can only do what its roles allow, and that a person sees the changes first. Think about this before you leave the `suggest` mode, above all when it reads news from outside sources. Such news is reduced to its visible text and marked as data for the assistant, but anyone can write anything there. See [ADR 0010](adr/0010-news-from-outside.md).
 
 ## Limitations
 

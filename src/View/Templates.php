@@ -37,6 +37,7 @@ final readonly class Templates
             static fn(string $html): string => $sanitizer->sanitize($html),
             ['is_safe' => ['html']],
         ));
+        $this->twig->addFilter(new TwigFilter('in_language', VisitorTexts::get(...)));
         $this->twig->addFilter(new TwigFilter(
             'paragraphs',
             static fn(string $text): array => preg_split('/\R\s*\R/u', trim($text)) ?: [],

@@ -14,7 +14,7 @@
 <main class="overview container py-4">
     <h1 class="h3 mb-4">Overview</h1>
 
-    {% if proposals is null and articles is null and routes is null and menus is null %}
+    {% if proposals is null and news is null and sources is null and articles is null and routes is null and menus is null %}
         <p class="text-body-secondary">Your roles do not let you see the content of the site. The <a href="/admin/console">console</a> lists what you may do: <code>help</code></p>
     {% endif %}
 
@@ -37,6 +37,63 @@
         </section>
     {% endif %}
 
+    {% if news is not null %}
+        {% set waiting_total = waiting_news|reduce((sum, count) => sum + count, 0) %}
+        <section class="mb-5">
+            <h2 class="h5">Incoming news{% if waiting_total %} <small class="text-body-secondary fw-normal">{{ waiting_total }} new</small>{% endif %}</h2>
+            {% if news %}
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th scope="col">Title</th><th scope="col">Source</th><th scope="col">Published (UTC)</th><th scope="col">Original</th></tr></thead>
+                        <tbody>
+                        {% for report in news %}
+                            <tr>
+                                <td class="text">{{ _self.command(form_token, 'news show ' ~ report.id, report.title) }}<div class="text-body-secondary small">{{ report.id }}{% if report.duplicates %}, told by {{ report.duplicates }} more{% endif %}</div></td>
+                                <td>{{ report.sourceTitle }}</td>
+                                <td>{{ report.publishedAt|slice(0, 16) }}</td>
+                                <td>{% if report.link %}<a href="{{ report.link }}" rel="noopener noreferrer">Open</a>{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if waiting_total > news|length %}
+                    <p>These are the latest {{ news|length }}. {{ _self.command(form_token, 'news list limit=200', 'List more') }}</p>
+                {% endif %}
+            {% else %}
+                <p class="text-body-secondary">No news waits.</p>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% if sources is not null %}
+        <section class="mb-5">
+            <h2 class="h5">News sources</h2>
+            {% if not fetching_works %}
+                <p class="alert alert-warning">Some sources wait to be fetched. If this message stays for more than a few minutes, the scheduled task for <code>bin/campanella news:fetch</code> does not run.</p>
+            {% endif %}
+            {% if sources %}
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th scope="col">Source</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Last success (UTC)</th></tr></thead>
+                        <tbody>
+                        {% for source in sources %}
+                            <tr>
+                                <td>{{ _self.command(form_token, 'source show ' ~ source.name, source.title) }}<div class="text-body-secondary small">{{ source.name }}</div></td>
+                                <td>{{ source.type.value }}</td>
+                                <td class="text">{% if source.error and not source.paused %}<span class="badge text-bg-danger">failing</span> {{ source.error }}{% else %}<span class="badge {{ source.status == 'working' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ source.status }}</span>{% endif %}</td>
+                                <td>{{ source.succeededAt ? source.succeededAt|date('Y-m-d H:i', 'UTC') }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-body-secondary">There are no sources yet. Try: <code>source create example type=feed address=https://example.com/rss</code></p>
+            {% endif %}
+        </section>
+    {% endif %}
+
     {% if articles is not null %}
         <section class="mb-5">
             <h2 class="h5">Articles{% if articles.counts.all %} <small class="text-body-secondary fw-normal">{{ articles.counts.all }} in total, {{ articles.counts.published }} published</small>{% endif %}</h2>
@@ -50,7 +107,7 @@
                             {% set revision = item[1] %}
                             <tr>
                                 <td class="text">{{ _self.command(form_token, 'article show ' ~ article.slug, revision.title) }}<div class="text-body-secondary small">{{ article.slug }}</div></td>
-                                <td><span class="badge text-wrap text-start {{ article.publishedRevision is null ? 'text-bg-secondary' : (article.publishedRevision == article.latestRevision ? 'text-bg-success' : 'text-bg-warning') }}">{{ article.status }}</span></td>
+                                <td><span class="badge text-wrap text-start {{ article.publishedRevision is null ? 'text-bg-secondary' : (article.publishedRevision == article.latestRevision ? 'text-bg-success' : 'text-bg-warning') }}">{{ article.status }}</span>{% if revision.ai.value != 'none' %} <span class="badge text-bg-light border">AI: {{ revision.ai.value }}</span>{% endif %}</td>
                                 <td>{{ revision.createdAt|slice(0, 16) }}<div class="text-body-secondary small">{{ revision.author }}</div></td>
                                 <td>
                                     {%- if article.publishedRevision is null -%}

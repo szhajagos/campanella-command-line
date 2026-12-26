@@ -16,6 +16,8 @@ enum Setting: string
     case SiteLanguage = 'site.language';
     case SiteTimezone = 'site.timezone';
     case SiteDateFormat = 'site.date-format';
+    /** Days until news from the sources is removed. */
+    case NewsKeepDays = 'news.keep-days';
 
     public static function fromName(string $name): self
     {
@@ -34,6 +36,7 @@ enum Setting: string
             self::SiteLanguage => 'en',
             self::SiteTimezone => 'UTC',
             self::SiteDateFormat => 'Y-m-d H:i',
+            self::NewsKeepDays => '60',
         };
     }
 
@@ -48,6 +51,10 @@ enum Setting: string
         }
         if ($this === self::SiteDateFormat && trim($value) === '') {
             throw new CommandError('The date format consists of the letters of PHP, such as "Y. m. d. H:i".');
+        }
+
+        if ($this === self::NewsKeepDays && (preg_match('/^[1-9]\d{0,3}$/D', $value) !== 1 || (int) $value < 7)) {
+            throw new CommandError('News is kept for 7 to 9999 days.');
         }
 
         return $value;

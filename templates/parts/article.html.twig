@@ -1,10 +1,29 @@
 <article class="article">
     <h1>{{ article.item.title }}</h1>
     <p>{% include 'parts/time.html.twig' with {time: article.item.publishedAt, settings} only %}</p>
+    {% if article.item.ai.value != 'none' %}
+        <p class="ai-label">{{ ('ai.' ~ article.item.ai.value)|in_language(settings['site.language']) }}</p>
+    {% endif %}
     {% if article.item.lead %}
         <p class="lead">{{ article.item.lead|nl2br }}</p>
     {% endif %}
     {% include 'parts/formatted.html.twig' with {format: article.format.value, text: article.body} only %}
+    {% if article.origins %}
+        <section class="origins small">
+            <h2 class="h6">{{ (article.origins|length == 1 ? 'sources.one' : 'sources.many')|in_language(settings['site.language']) }}</h2>
+            <ul class="list-unstyled">
+                {% for origin in article.origins %}
+                    <li>
+                        {%- if origin.link -%}
+                            <a href="{{ origin.link }}" rel="noopener">{{ origin.name }}{% if origin.title %}: {{ origin.title }}{% endif %}</a>
+                        {%- else -%}
+                            {{ origin.name }}{% if origin.title %}: {{ origin.title }}{% endif %}
+                        {%- endif -%}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
     {% if article.tags %}
         <ul class="list-inline small">
             {% for tag in article.tags %}

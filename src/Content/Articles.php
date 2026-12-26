@@ -71,9 +71,9 @@ final readonly class Articles
      */
     public function revision(Article $article, int $number): Revision
     {
-        /** @var array{number: int, title: string, lead_text: string, body: string, format: string, author: string, created_at: string}|false $row */
+        /** @var array{number: int, title: string, lead_text: string, body: string, format: string, author: string, created_at: string, sources: string, ai: string}|false $row */
         $row = $this->connection->fetchAssociative(
-            'SELECT number, title, lead_text, body, format, author, created_at FROM article_revision WHERE article_id = ? AND number = ?',
+            'SELECT number, title, lead_text, body, format, author, created_at, sources, ai FROM article_revision WHERE article_id = ? AND number = ?',
             [$article->id, $number],
         );
         if ($row === false) {
@@ -88,17 +88,19 @@ final readonly class Articles
             TextFormat::from($row['format']),
             $row['author'],
             $row['created_at'],
+            Origin::listFromJson($row['sources']),
+            AiShare::from($row['ai']),
         );
     }
 
     /**
-     * @return list<array{id: int, number: int, title: string, author: string, created_at: string}> newest first
+     * @return list<array{id: int, number: int, title: string, author: string, created_at: string, ai: string}> newest first
      */
     public function revisions(Article $article): array
     {
-        /** @var list<array{id: int, number: int, title: string, author: string, created_at: string}> $rows */
+        /** @var list<array{id: int, number: int, title: string, author: string, created_at: string, ai: string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT id, number, title, author, created_at FROM article_revision WHERE article_id = ? ORDER BY number DESC',
+            'SELECT id, number, title, author, created_at, ai FROM article_revision WHERE article_id = ? ORDER BY number DESC',
             [$article->id],
         );
 
@@ -112,9 +114,9 @@ final readonly class Articles
      */
     public function latestNews(int $limit, ?string $tag = null): array
     {
-        /** @var list<array{slug: string, title: string, lead_text: string, published_at: string}> $rows */
+        /** @var list<array{slug: string, title: string, lead_text: string, published_at: string, ai: string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT a.slug, r.title, r.lead_text, a.published_at
+            'SELECT a.slug, r.title, r.lead_text, a.published_at, r.ai
              FROM article a JOIN article_revision r ON r.article_id = a.id AND r.number = a.published_revision'
             . ($tag === null ? '' : ' JOIN article_tag t ON t.article_id = a.id AND t.tag = ?')
             . ' ORDER BY a.published_at DESC, a.id DESC LIMIT ' . $limit,
@@ -129,9 +131,9 @@ final readonly class Articles
      */
     public function published(string $slug): ?PublishedArticle
     {
-        /** @var array{id: int, slug: string, title: string, lead_text: string, published_at: string, body: string, format: string}|false $row */
+        /** @var array{id: int, slug: string, title: string, lead_text: string, published_at: string, ai: string, body: string, format: string, sources: string}|false $row */
         $row = $this->connection->fetchAssociative(
-            'SELECT a.id, a.slug, r.title, r.lead_text, a.published_at, r.body, r.format
+            'SELECT a.id, a.slug, r.title, r.lead_text, a.published_at, r.ai, r.body, r.format, r.sources
              FROM article a JOIN article_revision r ON r.article_id = a.id AND r.number = a.published_revision
              WHERE a.slug = ?',
             [$slug],
@@ -142,11 +144,12 @@ final readonly class Articles
             $row['body'],
             TextFormat::from($row['format']),
             $this->tags->ofArticle($row['id']),
+            Origin::listFromJson($row['sources']),
         );
     }
 
     /**
-     * @param array{slug: string, title: string, lead_text: string, published_at: string, ...} $row
+     * @param array{slug: string, title: string, lead_text: string, published_at: string, ai: string, ...} $row
      */
     private static function newsItem(array $row): NewsItem
     {
@@ -155,6 +158,7 @@ final readonly class Articles
             $row['title'],
             $row['lead_text'],
             new \DateTimeImmutable($row['published_at'], new \DateTimeZone('UTC')),
+            AiShare::from($row['ai']),
         );
     }
 

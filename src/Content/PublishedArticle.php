@@ -10,12 +10,14 @@ namespace Campanella\Content;
 final readonly class PublishedArticle
 {
     /**
-     * @param list<Tag> $tags
+     * @param list<Tag>    $tags
+     * @param list<Origin> $origins
      */
     public function __construct(
         public NewsItem $item,
         public string $body,
         public TextFormat $format,
         public array $tags,
+        public array $origins,
     ) {}
 }

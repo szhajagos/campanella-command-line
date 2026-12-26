@@ -113,6 +113,10 @@ Then follow [Connecting Claude](ai-user.md#connecting-claude). If Claude cannot 
 
 To stop the AI user at once: `php bin/campanella exec user block claude`.
 
+## 6. Fetch the news
+
+For feeds and APIs set up a scheduled task as described in [News sources](news-sources.md#setting-up-the-scheduled-task).
+
 ## Updating
 
 Save the database first, to a folder outside the web root. The command asks for the password:

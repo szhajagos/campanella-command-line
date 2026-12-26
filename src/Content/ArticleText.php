@@ -52,4 +52,14 @@ final class ArticleText
 
         return $values;
     }
+
+    /**
+     * @param list<Origin> $origins
+     *
+     * @return array{sources: string, ai: string} by column
+     */
+    public static function origin(array $origins, AiShare $ai): array
+    {
+        return ['sources' => json_encode($origins, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES), 'ai' => $ai->value];
+    }
 }

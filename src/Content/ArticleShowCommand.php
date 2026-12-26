@@ -38,6 +38,8 @@ final readonly class ArticleShowCommand implements Command
                 'tags' => implode(', ', array_column($this->tags->ofArticle($article->id), 'slug')),
                 'revision' => $revision->number,
                 'format' => $revision->format->value,
+                'ai' => $revision->ai->value,
+                'sources' => implode(', ', array_map(static fn(Origin $origin): string => $origin->describe(), $revision->origins)),
                 'author' => $revision->author,
                 'created_utc' => $revision->createdAt,
             ]],

@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: the command bus, the command log, layouts, routes, articles, tags, menus, users, roles, the web console and the MCP server for AI users exist; the rest is planned.
+> Status: the command bus, the command log, layouts, routes, articles, tags, menus, users, roles, the web console, the MCP server for AI users and the news sources exist; the rest is planned.
 
 ## Principle: everything is a command
 
@@ -69,7 +69,7 @@ Campanella must run on shared hosting where the web root cannot be changed. The 
 
 The Docker development environment simulates this hosting, and automated tests check the rules (see [Development setup](development-setup.md)).
 
-The front controller, `public/index.php`, asks each `Area` whether an address belongs to it: `AdminController` (`/admin`), `OAuthController` (`/oauth` and the discovery documents) and `McpController` (`/mcp`). Everything else is a page of the site. The start page of the admin area only shows what is there (`Overview`), each part with the permission that its `… list` command needs; its links run a reading command in the console. Passwords, sessions, waiting proposals and the connections of apps are the only data that is changed without a recorded change; the first two and the last would give away secrets in the log.
+The front controller, `public/index.php`, asks each `Area` whether an address belongs to it: `AdminController` (`/admin`), `OAuthController` (`/oauth` and the discovery documents), `McpController` (`/mcp`) and `WebhookController` (`/hooks`). Everything else is a page of the site. The start page of the admin area only shows what is there (`Overview`), each part with the permission that its `… list` command needs; its links run a reading command in the console. Passwords, sessions, waiting proposals, the connections of apps, the keys of sources and incoming news are the only data that is changed without a recorded change. Passwords, sessions, connections and keys would give away secrets in the log; news only waits for a decision, which is a command again.
 
 Some first segments, such as `docs`, `admin` and `mcp`, are reserved and cannot be used in routes; `PathPattern` holds the list. `/_status` shows whether the site works, with details in debug mode only.
 
@@ -79,23 +79,24 @@ Some first segments, such as `docs`, `admin` and `mcp`, are reserved and cannot 
 |---|---|
 | Layout | layouts, regions, columns, blocks |
 | Routing | routes (URL pattern, layout, template, content query) |
-| Content | articles, revisions, sources, stories |
+| Content | articles, revisions, stories |
 | Navigation | menus, menu items |
 | Taxonomy | tags |
 | Access | users, roles, permissions, passwords, sessions |
+| News | sources with their state and keys, incoming news with its state |
 | AI | proposals, apps, connections and their tokens |
-| System | command log, configuration, job queue |
+| System | command log, configuration |
 
 ## Background jobs
 
-News ingestion and other long-running work run from a job queue triggered by cron, never during a page request.
+Feeds and APIs are fetched by `bin/campanella news:fetch`, which cron starts, never during a page request. `News\Fetcher` visits every source that is due, `News\Inbox` takes in what is new and finds the duplicates. Letters and webhooks go straight to the inbox. See [News sources](news-sources.md).
 
 ## Planned repository layout
 
 ```
 campanella-command-line/
 ├── bin/campanella
-├── src/            Core, Command, Console, Layout, Content, Navigation, Routing, Access, Ai, OAuth, Mcp, Http, Ingest
+├── src/            Core, Command, Console, Layout, Content, Navigation, Routing, Access, Ai, OAuth, Mcp, Http, News
 ├── config/
 ├── database/migrations/
 ├── templates/

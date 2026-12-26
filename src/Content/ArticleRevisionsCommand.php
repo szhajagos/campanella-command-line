@@ -31,6 +31,7 @@ final readonly class ArticleRevisionsCommand implements Command
             'revision' => $revision['number'],
             'title' => $revision['title'],
             'author' => $revision['author'],
+            'ai' => $revision['ai'],
             'created_utc' => $revision['created_at'],
             'published' => $revision['number'] === $article->publishedRevision ? 'yes' : '',
         ], $this->articles->revisions($article)));

@@ -10,9 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Overview as the start page of the admin area: waiting proposals, articles with their status, pages and menus. Everyone sees only what their permissions allow.
+- News sources (`source …` commands): RSS and Atom feeds, JSON APIs, letters and webhooks. `bin/campanella news:fetch` fetches them from a scheduled task, `news:receive` takes letters from the mail server, and `source:key` sets keys.
+- Incoming news (`news …` commands) with a search, and with the news that several sources tell shown once. The overview shows the latest ones and how the sources work.
+- `sources` in `article create` and `article set` names the news or the web addresses that an article is based on. Visitors see them as links below the article.
+- Articles written or changed by an AI user carry a label for visitors, in English or Hungarian. `ai=<none, assisted or generated>` lets a person change it.
+- Setting `news.keep-days`: how long news is kept.
+- Guide to news sources and architecture decision record 0010.
 
 ### Changed
 
+- This version changes the database schema and has a new dependency; run `composer install` and `bin/campanella database:migrate`.
+- `article …` commands from before this version cannot be undone any more.
+- Addresses starting with `/hooks` are reserved for the system.
 - The web console has moved from `/admin` to `/admin/console`.
 
 ### Deprecated
@@ -22,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 ### Security
+
+- News is reduced to its visible text, and AI users get it marked as data, so that orders hidden in it are less likely to be followed.
+- Keys of sources are never logged and are sent only to the host for which they were set.
 
 ## [0.4.0] - 2026-12-26
 

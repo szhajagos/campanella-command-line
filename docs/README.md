@@ -7,6 +7,7 @@
 - [Architecture](developer/architecture.md)
 - [Command language](developer/command-language.md)
 - [AI user and MCP integration](developer/ai-user.md)
+- [News sources](developer/news-sources.md)
 - [Example script: a small news portal](examples/news-portal.ccl)
 - [Example script: roles](examples/roles.ccl)
 - [Example script: an AI user](examples/ai-user.ccl)
@@ -20,6 +21,7 @@
   - [0007 Articles, revisions and content queries](developer/adr/0007-articles-and-content-queries.md)
   - [0008 Users, permissions and the web console](developer/adr/0008-users-and-permissions.md)
   - [0009 AI users, proposals and their sign-in](developer/adr/0009-ai-users-and-sign-in.md)
+  - [0010 News from outside sources](developer/adr/0010-news-from-outside.md)
 
 ## Guide
 

@@ -10,4 +10,6 @@
 .news-item + .news-item { margin-top: 1.25rem; }
 .article { overflow-wrap: break-word; }
 .article > :last-child { margin-bottom: 0; }
+.ai-label { padding: .5rem .75rem; border: var(--bs-border-width) solid var(--bs-border-color); border-radius: var(--bs-border-radius); background: var(--bs-tertiary-bg); }
+.origins { margin-top: 1.5rem; }
 .block img { max-width: 100%; height: auto; }

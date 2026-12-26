@@ -12,6 +12,10 @@ role assistant grant content.read
 role assistant grant content.write
 role assistant grant content.publish
 role assistant grant tag.manage
+role assistant grant source.read
+role assistant grant source.manage
+role assistant grant news.read
+role assistant grant news.manage
 role assistant grant menu.read
 role assistant grant menu.edit
 role assistant grant layout.read

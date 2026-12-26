@@ -46,8 +46,11 @@ use Campanella\Command\Runner;
 use Campanella\Command\UndoCommand;
 use Campanella\Console\ExecCommand;
 use Campanella\Console\MigrateCommand;
+use Campanella\Console\NewsFetchCommand;
+use Campanella\Console\NewsReceiveCommand;
 use Campanella\Console\PasswordCommand;
 use Campanella\Console\RunCommand;
+use Campanella\Console\SourceKeyCommand;
 use Campanella\Console\StatusCommand;
 use Campanella\Content\ArticleCreateCommand;
 use Campanella\Content\ArticleListCommand;
@@ -63,6 +66,7 @@ use Campanella\Content\ArticleTagCommand;
 use Campanella\Content\ArticleUnpublishCommand;
 use Campanella\Content\ArticleUntagCommand;
 use Campanella\Content\ContentAddresses;
+use Campanella\Content\Origins;
 use Campanella\Content\TagCreateCommand;
 use Campanella\Content\TagListCommand;
 use Campanella\Content\TagRemoveCommand;
@@ -76,6 +80,7 @@ use Campanella\Http\McpController;
 use Campanella\Http\OAuthController;
 use Campanella\Http\Overview;
 use Campanella\Http\PrivatePages;
+use Campanella\Http\WebhookController;
 use Campanella\Layout\BlockCreateCommand;
 use Campanella\Layout\BlockMoveCommand;
 use Campanella\Layout\BlockOptions;
@@ -102,6 +107,24 @@ use Campanella\Navigation\MenuListCommand;
 use Campanella\Navigation\MenuRemoveCommand;
 use Campanella\Navigation\Menus;
 use Campanella\Navigation\MenuShowCommand;
+use Campanella\News\Fetcher;
+use Campanella\News\Inbox;
+use Campanella\News\Keys;
+use Campanella\News\NewsDismissCommand;
+use Campanella\News\NewsListCommand;
+use Campanella\News\NewsMergeCommand;
+use Campanella\News\NewsRestoreCommand;
+use Campanella\News\NewsSeparateCommand;
+use Campanella\News\NewsShowCommand;
+use Campanella\News\Reports;
+use Campanella\News\SourceCreateCommand;
+use Campanella\News\SourceListCommand;
+use Campanella\News\SourcePauseCommand;
+use Campanella\News\SourceRemoveCommand;
+use Campanella\News\SourceResumeCommand;
+use Campanella\News\Sources;
+use Campanella\News\SourceSetCommand;
+use Campanella\News\SourceShowCommand;
 use Campanella\OAuth\Clients;
 use Campanella\OAuth\Grants;
 use Campanella\Routing\RouteBindCommand;
@@ -148,9 +171,14 @@ final readonly class Kernel
     private Proposals $proposals;
     private Clients $clients;
     private Grants $grants;
+    private Sources $sources;
+    private Reports $reports;
+    private Keys $keys;
+    private Inbox $inbox;
+    private Fetcher $fetcher;
 
     /**
-     * @param HttpClientInterface|null $http for the addresses that apps name; must not reach the internal network
+     * @param HttpClientInterface|null $http for the addresses that apps and news sources name; must not reach the internal network
      */
     public function __construct(string $projectRoot, ?Configuration $configuration = null, ?HttpClientInterface $http = null)
     {
@@ -171,8 +199,14 @@ final readonly class Kernel
         $this->passwords = new Passwords($this->connection);
         $this->sessions = new Sessions($this->connection, $this->users);
         $this->proposals = new Proposals($this->connection);
-        $this->clients = new Clients($this->connection, $http ?? new NoPrivateNetworkHttpClient(HttpClient::create()));
+        $http ??= new NoPrivateNetworkHttpClient(HttpClient::create());
+        $this->clients = new Clients($this->connection, $http);
         $this->grants = new Grants($this->connection, $this->users);
+        $this->sources = new Sources($this->connection);
+        $this->reports = new Reports($this->connection);
+        $this->keys = new Keys($this->connection);
+        $this->inbox = new Inbox($this->connection, $this->settings);
+        $this->fetcher = new Fetcher($this->connection, $this->sources, $this->inbox, $this->keys, $http);
     }
 
     public function console(): Application
@@ -184,6 +218,9 @@ final readonly class Kernel
             new ExecCommand($this->commands(), $this->commandBus()),
             new RunCommand($this->commands(), $this->commandBus()),
             new PasswordCommand($this->users, $this->passwords, $this->sessions),
+            new NewsFetchCommand($this->sources, $this->fetcher),
+            new NewsReceiveCommand($this->sources, $this->inbox),
+            new SourceKeyCommand($this->sources, $this->keys),
         ]);
 
         if ($this->configuration->environment === 'dev') {
@@ -224,7 +261,7 @@ final readonly class Kernel
                     $this->passwords,
                     $this->sessions,
                     $this->proposals,
-                    new Overview($this->articles, $this->routes, $this->menus, $this->addresses, $this->proposals),
+                    new Overview($this->articles, $this->routes, $this->menus, $this->addresses, $this->proposals, $this->sources, $this->reports),
                 ),
                 new OAuthController($pages, $this->clients, $this->grants, $this->users),
                 new McpController(
@@ -232,6 +269,7 @@ final readonly class Kernel
                     $this->grants,
                     $insecureAllowed,
                 ),
+                new WebhookController($this->sources, $this->keys, $this->inbox, $insecureAllowed),
             ],
             $this->configuration->debug,
         );
@@ -245,6 +283,7 @@ final readonly class Kernel
         $log = new CommandLog($this->connection);
         $routeOptions = new RouteOptions($this->layouts, $this->templates);
         $blockOptions = new BlockOptions($this->tags, $this->menus);
+        $origins = new Origins($this->reports);
         $registry = new Registry();
         $permissions = new Permissions($registry);
         $registry->add(
@@ -279,8 +318,8 @@ final readonly class Kernel
             new ArticleListCommand($this->articles),
             new ArticleShowCommand($this->articles, $this->tags),
             new ArticleRevisionsCommand($this->articles),
-            new ArticleCreateCommand($this->articles),
-            new ArticleSetCommand($this->articles),
+            new ArticleCreateCommand($this->articles, $origins),
+            new ArticleSetCommand($this->articles, $origins),
             new ArticleRestoreCommand($this->articles),
             new ArticlePublishCommand($this->articles, $this->addresses),
             new ArticleUnpublishCommand($this->articles),
@@ -292,6 +331,19 @@ final readonly class Kernel
             new TagCreateCommand($this->tags),
             new TagRenameCommand($this->tags),
             new TagRemoveCommand($this->tags),
+            new SourceListCommand($this->sources, $this->reports),
+            new SourceShowCommand($this->sources),
+            new SourceCreateCommand(),
+            new SourceSetCommand($this->sources),
+            new SourcePauseCommand($this->sources),
+            new SourceResumeCommand($this->sources),
+            new SourceRemoveCommand($this->sources),
+            new NewsListCommand($this->reports, $this->sources),
+            new NewsShowCommand($this->reports),
+            new NewsDismissCommand($this->reports),
+            new NewsRestoreCommand($this->reports),
+            new NewsMergeCommand($this->reports),
+            new NewsSeparateCommand($this->reports),
             new MenuListCommand($this->menus),
             new MenuShowCommand($this->menus),
             new MenuCreateCommand(),

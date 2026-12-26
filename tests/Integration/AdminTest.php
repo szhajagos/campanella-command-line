@@ -281,6 +281,30 @@ final class AdminTest extends SiteTestCase
         self::assertSame(1, $tester->execute(['user' => 'nobody']));
     }
 
+    public function testTheOverviewShowsIncomingNews(): void
+    {
+        $token = $this->token('anna');
+        self::assertStringContainsString('There are no sources yet', $this->overview($token));
+
+        $this->send('source create lap type=feed address=https://a.example/rss title="A <Lap>"');
+        self::assertStringContainsString('the scheduled task', $this->overview($token));
+        $this->connection->executeStatement("INSERT INTO source_state (source, tried_at, succeeded_at, visited) SELECT name, UTC_TIMESTAMP(), UTC_TIMESTAMP(), 'x' FROM source");
+        $this->connection->executeStatement("INSERT INTO news (source, item_hash, title, content, link, published_at, received_at, seen_at) VALUES ('lap', 'x', '<b>Hír', '', 'https://a.example/1', UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP())");
+        $this->connection->executeStatement('INSERT INTO news_state (news_id) VALUES (1)');
+        $page = $this->overview($token);
+        self::assertStringContainsString('&lt;b&gt;Hír', $page);
+        self::assertStringContainsString('A &lt;Lap&gt;', $page);
+        self::assertStringContainsString('1 new', $page);
+        self::assertStringContainsString('href="https://a.example/1"', $page);
+
+        $this->send('role create reader');
+        $this->send('role reader grant news.read');
+        $this->send('user bela add-role reader');
+        $page = $this->overview($this->token('bela'));
+        self::assertStringContainsString('Incoming news', $page);
+        self::assertStringNotContainsString('News sources', $page);
+    }
+
     private function signIn(string $name, string $password = self::PASSWORD, string $address = '192.0.2.7'): Response
     {
         return $this->request('/admin/sign-in', '', ['name' => $name, 'password' => $password], ['REMOTE_ADDR' => $address]);

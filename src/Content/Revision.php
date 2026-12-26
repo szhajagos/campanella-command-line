@@ -10,7 +10,8 @@ namespace Campanella\Content;
 final readonly class Revision
 {
     /**
-     * @param string $createdAt UTC
+     * @param string       $createdAt UTC
+     * @param list<Origin> $origins   what the text is based on
      */
     public function __construct(
         public int $number,
@@ -20,15 +21,23 @@ final readonly class Revision
         public TextFormat $format,
         public string $author,
         public string $createdAt,
+        public array $origins,
+        public AiShare $ai,
     ) {}
 
     /**
      * The part that a new revision can take over, by column.
      *
-     * @return array{title: string, lead_text: string, body: string, format: string}
+     * @return array{title: string, lead_text: string, body: string, format: string, sources: string, ai: string}
      */
     public function text(): array
     {
-        return ['title' => $this->title, 'lead_text' => $this->lead, 'body' => $this->body, 'format' => $this->format->value];
+        return [
+            'title' => $this->title,
+            'lead_text' => $this->lead,
+            'body' => $this->body,
+            'format' => $this->format->value,
+            ...ArticleText::origin($this->origins, $this->ai),
+        ];
     }
 }

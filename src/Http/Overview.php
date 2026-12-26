@@ -11,6 +11,9 @@ use Campanella\Content\ContentAddresses;
 use Campanella\Content\ContentQuery;
 use Campanella\Navigation\Menu;
 use Campanella\Navigation\Menus;
+use Campanella\News\Reports;
+use Campanella\News\Source;
+use Campanella\News\Sources;
 use Campanella\Routing\Route;
 use Campanella\Routing\Routes;
 
@@ -20,6 +23,9 @@ use Campanella\Routing\Routes;
 final readonly class Overview
 {
     private const int ARTICLES = 20;
+    private const int NEWS = 15;
+    /** Seconds after which a source should have been fetched if the scheduled task runs. */
+    private const int VERY_LATE = 7200;
 
     public function __construct(
         private Articles $articles,
@@ -27,6 +33,8 @@ final readonly class Overview
         private Menus $menus,
         private ContentAddresses $addresses,
         private Proposals $proposals,
+        private Sources $sources,
+        private Reports $reports,
     ) {}
 
     /**
@@ -34,10 +42,19 @@ final readonly class Overview
      */
     public function for(Actor $actor): array
     {
+        $now = new \DateTimeImmutable();
+        $sources = $actor->can('source.read') ? $this->sources->all() : null;
         $routes = $actor->can('route.read') ? $this->routes->all() : null;
 
         return [
             'proposals' => $actor->can('proposal.decide') ? $this->proposals->pending() : null,
+            'sources' => $sources,
+            'news' => $actor->can('news.read') ? $this->reports->latest(self::NEWS) : null,
+            'waiting_news' => $actor->can('news.read') ? $this->reports->waiting() : [],
+            'fetching_works' => !array_any(
+                $sources ?? [],
+                static fn(Source $source): bool => $source->triedAt === null ? $source->isDue($now) : $source->lateness($now) > self::VERY_LATE,
+            ),
             'articles' => $actor->can('content.read') ? [
                 'newest' => $this->articles->newest(self::ARTICLES),
                 'counts' => $this->articles->counts(),

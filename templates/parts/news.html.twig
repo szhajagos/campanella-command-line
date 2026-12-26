@@ -8,6 +8,7 @@
             {%- endif -%}
         </h2>
         {% include 'parts/time.html.twig' with {time: item.publishedAt, settings} only %}
+        {% if item.ai.value != 'none' %}<abbr class="badge text-bg-light border text-decoration-none" title="{{ ('ai.' ~ item.ai.value)|in_language(settings['site.language']) }}">{{ 'ai.short'|in_language(settings['site.language']) }}</abbr>{% endif %}
         {% if item.lead and not compact %}
             <p class="mt-1 mb-0">{{ item.lead|nl2br }}</p>
         {% endif %}
