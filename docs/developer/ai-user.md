@@ -14,7 +14,7 @@ The site must be reachable from the internet over HTTPS.
    bin/campanella run docs/examples/ai-user.ccl
    ```
 
-2. In Claude, open **Customize > [Connectors](https://claude.ai/customize/connectors)** and add a custom connector with the address `https://example.com/mcp`. If Claude asks about the OAuth client, choose Claude's published identity.
+2. In Claude, open **Customize > [Connectors](https://claude.ai/customize/connectors)** and add a custom connector with the address `https://example.com/mcp`. If Claude asks for the authentication, choose **Sign in now** and Claude's published identity. Without a sign-in the connector looks connected, but every command is refused. The setting cannot be changed later; remove the connector and add it again.
 3. Claude opens a page of your site. Sign in, check that the answer goes to `https://claude.ai`, choose the AI user and allow the access.
 4. Ask Claude something about the site, such as "Which layouts does my site have?"
 

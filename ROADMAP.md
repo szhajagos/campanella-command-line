@@ -44,7 +44,7 @@ This document collects the plans for Campanella command-line. Versions follow [S
 - [x] User #1 is protected and cannot be demoted
 - [x] Web console in the admin area (same command language as the CLI)
 
-## 0.4 — AI user via MCP
+## 0.4 — AI user via MCP (done, 2026-12-26)
 
 - [x] MCP server endpoint (Streamable HTTP over HTTPS) on top of the command bus, built with the official PHP MCP SDK
 - [x] OAuth 2.1 sign-in mapped to the AI user account: discovery metadata (RFC 8414, RFC 9728), dynamic client registration (RFC 7591) and Client ID Metadata Documents, authorization code with PKCE (S256), rotating refresh tokens
@@ -52,7 +52,7 @@ This document collects the plans for Campanella command-line. Versions follow [S
 - [x] Tools: read, dry run, run commands
 - [x] AI modes: suggest only (approval queue), limited autonomy (rate limits), full autonomy
 - [x] Hard limits: the AI cannot change its own permissions or manage users; kill switch
-- [ ] Test the MCP endpoint and OAuth sign-in with Claude on the test subdomain
+- [x] Test the MCP endpoint and OAuth sign-in with Claude on the test subdomain
 
 ## 0.5 — News ingestion and summaries
 

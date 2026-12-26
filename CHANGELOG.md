@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [0.4.0] - 2026-12-26
+
+### Added
+
 - MCP endpoint at `/mcp`, so that an AI assistant such as Claude can use the site through the command language. It has tools for reading, for a dry run and for changes.
 - AI users (`ai …` commands) with three modes: every change waits for approval, changes run at once up to a number per hour, or all run at once.
 - Proposals: the page `/admin/proposals` and the `proposal …` commands show what an AI user wants to change, and run or reject it.
@@ -20,12 +34,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - This version changes the database schema; run `composer install` and `bin/campanella database:migrate`.
 - `user …` commands from before this version cannot be undone any more.
-
-### Deprecated
-
-### Removed
-
-### Fixed
 
 ### Security
 
