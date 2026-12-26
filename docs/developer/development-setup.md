@@ -16,7 +16,7 @@ docker compose exec web bin/campanella system:status
 | Address | What |
 |---|---|
 | <http://localhost:8110> | the site |
-| <http://localhost:8110/admin> | the admin area with the web console; create a user first, see below |
+| <http://localhost:8110/admin> | the admin area with an overview of the site and the web console; create a user first, see below |
 | <http://localhost:8111> | Adminer, a database browser; start it with `docker compose --profile tools up -d adminer` |
 
 To sign in, create a user:

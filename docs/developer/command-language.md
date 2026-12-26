@@ -191,7 +191,7 @@ bin/campanella run setup.ccl
 ## Interfaces
 
 - `bin/campanella` on the server
-- the web console at `/admin`: one line runs as a command, several lines as a script, and there is a button for a dry run
+- the web console at `/admin/console`: one line runs as a command, several lines as a script, and there is a button for a dry run
 - the MCP server at `/mcp` for [AI users](ai-user.md), with the text form of commands and scripts
 
 ## Help

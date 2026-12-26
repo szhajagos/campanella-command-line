@@ -13,3 +13,7 @@
 
 .proposal .message, .alert.message { white-space: pre-wrap; overflow-wrap: anywhere; }
 .proposal .commands { max-height: 30rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.overview .text { overflow-wrap: break-word; }
+/* Narrow screens scroll a table sideways instead of breaking its words. */
+.overview td.text { min-width: 10rem; }

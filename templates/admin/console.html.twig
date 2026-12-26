@@ -8,7 +8,7 @@
         <p class="text-body-secondary">Type a command, such as <code>help</code>. Several lines run as one script: all of them, or none if one fails.</p>
         {% if result %}{% include 'admin/result.html.twig' %}{% endif %}
     </main>
-    <form class="border-top px-3 py-3" id="console" method="post" action="/admin">
+    <form class="border-top px-3 py-3" id="console" method="post" action="/admin/console">
         <input type="hidden" name="form_token" value="{{ form_token }}">
         <label class="visually-hidden" for="input">Command</label>
         <textarea class="form-control font-monospace" id="input" name="input" rows="2" autocapitalize="none" autocomplete="off" spellcheck="false" required autofocus>{{ input }}</textarea>

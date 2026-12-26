@@ -44,7 +44,7 @@ The site is at <http://localhost:8110>. To get a small news portal, run the [exa
 docker compose exec web bin/campanella run docs/examples/news-portal.ccl
 ```
 
-For the web console at <http://localhost:8110/admin>, create a user:
+For the admin area with the web console at <http://localhost:8110/admin>, create a user:
 
 ```
 docker compose exec web bin/campanella exec user create anna

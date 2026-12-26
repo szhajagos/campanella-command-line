@@ -31,10 +31,10 @@ final readonly class ArticleListCommand implements Command
             throw new CommandError('The limit must be between 1 and 200.');
         }
         $rows = [];
-        foreach ($this->articles->newest($limit) as [$article, $title]) {
+        foreach ($this->articles->newest($limit) as [$article, $revision]) {
             $rows[] = [
                 'article' => $article->slug,
-                'title' => $title,
+                'title' => $revision->title,
                 'status' => $article->status(),
                 'published_utc' => $article->publishedAt ?? '',
             ];

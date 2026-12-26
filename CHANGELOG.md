@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Overview as the start page of the admin area: waiting proposals, articles with their status, pages and menus. Everyone sees only what their permissions allow.
+
 ### Changed
+
+- The web console has moved from `/admin` to `/admin/console`.
 
 ### Deprecated
 

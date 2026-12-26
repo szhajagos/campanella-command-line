@@ -74,6 +74,7 @@ use Campanella\Http\AdminController;
 use Campanella\Http\FrontController;
 use Campanella\Http\McpController;
 use Campanella\Http\OAuthController;
+use Campanella\Http\Overview;
 use Campanella\Http\PrivatePages;
 use Campanella\Layout\BlockCreateCommand;
 use Campanella\Layout\BlockMoveCommand;
@@ -223,6 +224,7 @@ final readonly class Kernel
                     $this->passwords,
                     $this->sessions,
                     $this->proposals,
+                    new Overview($this->articles, $this->routes, $this->menus, $this->addresses, $this->proposals),
                 ),
                 new OAuthController($pages, $this->clients, $this->grants, $this->users),
                 new McpController(

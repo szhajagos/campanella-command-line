@@ -1,0 +1,127 @@
+{% extends 'admin/base.html.twig' %}
+{% block title %}Overview{% endblock %}
+
+{# Looks like a link, and runs a command that only reads in the console. #}
+{% macro command(form_token, line, label) %}
+    <form class="d-inline" method="post" action="/admin/console">
+        <input type="hidden" name="form_token" value="{{ form_token }}">
+        <button class="btn btn-link p-0 text-start align-baseline" name="input" value="{{ line }}" title="{{ line }}">{{ label }}</button>
+    </form>
+{% endmacro %}
+
+{% block body %}
+{% include 'admin/header.html.twig' %}
+<main class="overview container py-4">
+    <h1 class="h3 mb-4">Overview</h1>
+
+    {% if proposals is null and articles is null and routes is null and menus is null %}
+        <p class="text-body-secondary">Your roles do not let you see the content of the site. The <a href="/admin/console">console</a> lists what you may do: <code>help</code></p>
+    {% endif %}
+
+    {% if proposals is not null %}
+        <section class="mb-5">
+            <h2 class="h5">Proposals</h2>
+            {% if proposals %}
+                <ul class="list-group">
+                    {% for proposal in proposals %}
+                        <li class="list-group-item">
+                            <a href="/admin/proposals#proposal-{{ proposal.id }}">Proposal {{ proposal.id }}</a>
+                            <span class="text-body-secondary small">by {{ proposal.user }}, {{ proposal.createdAt|slice(0, 16) }} UTC</span>
+                            {% if proposal.note %}<div class="text">{{ proposal.note }}</div>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-body-secondary">Nothing waits for approval.</p>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% if articles is not null %}
+        <section class="mb-5">
+            <h2 class="h5">Articles{% if articles.counts.all %} <small class="text-body-secondary fw-normal">{{ articles.counts.all }} in total, {{ articles.counts.published }} published</small>{% endif %}</h2>
+            {% if articles.newest %}
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Last change (UTC)</th><th scope="col">On the site</th></tr></thead>
+                        <tbody>
+                        {% for item in articles.newest %}
+                            {% set article = item[0] %}
+                            {% set revision = item[1] %}
+                            <tr>
+                                <td class="text">{{ _self.command(form_token, 'article show ' ~ article.slug, revision.title) }}<div class="text-body-secondary small">{{ article.slug }}</div></td>
+                                <td><span class="badge text-wrap text-start {{ article.publishedRevision is null ? 'text-bg-secondary' : (article.publishedRevision == article.latestRevision ? 'text-bg-success' : 'text-bg-warning') }}">{{ article.status }}</span></td>
+                                <td>{{ revision.createdAt|slice(0, 16) }}<div class="text-body-secondary small">{{ revision.author }}</div></td>
+                                <td>
+                                    {%- if article.publishedRevision is null -%}
+                                        <span class="text-body-secondary">not visible</span>
+                                    {%- elseif articles.pattern -%}
+                                        <a href="{{ articles.pattern.fill({slug: article.slug}) }}">View</a>
+                                    {%- else -%}
+                                        <span class="text-body-secondary">no page shows articles</span>
+                                    {%- endif -%}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if articles.counts.all > articles.newest|length %}
+                    <p>These are the newest {{ articles.newest|length }}. {{ _self.command(form_token, 'article list limit=200', 'List more') }}</p>
+                {% endif %}
+            {% else %}
+                <p class="text-body-secondary">There are no articles yet. Try: <code>article create title="First news"</code></p>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% if routes is not null %}
+        <section class="mb-5">
+            <h2 class="h5">Pages</h2>
+            {% if not has_front_page %}
+                <p class="alert alert-warning">The site has no front page yet, so visitors see only a short status text at <code>/</code>.</p>
+            {% endif %}
+            {% if routes %}
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th scope="col">Address</th><th scope="col">Title</th><th scope="col">Shows</th><th scope="col">Layout</th></tr></thead>
+                        <tbody>
+                        {% for route in routes %}
+                            <tr>
+                                <td>{% if route.pattern.variables %}{{ route.pattern.path }}{% else %}<a href="{{ route.pattern.path }}">{{ route.pattern.path }}</a>{% endif %}</td>
+                                <td class="text">{{ route.title }}</td>
+                                <td>{{ route.selection ? route.selection.describe }}</td>
+                                <td>{% if layouts_readable %}{{ _self.command(form_token, 'layout show ' ~ route.layout, route.layout) }}{% else %}{{ route.layout }}{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% if menus is not null %}
+        <section class="mb-5">
+            <h2 class="h5">Menus</h2>
+            {% if menus %}
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th scope="col">Menu</th><th scope="col">Items</th></tr></thead>
+                        <tbody>
+                        {% for menu in menus %}
+                            <tr>
+                                <td>{{ _self.command(form_token, 'menu show ' ~ menu.name, menu.name) }}</td>
+                                <td class="text">{% for item in menu.items %}<a href="{{ item.address }}">{{ item.label }}</a>{{ loop.last ? '' : ', ' }}{% else %}<span class="text-body-secondary">empty</span>{% endfor %}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-body-secondary">There are no menus yet. Try: <code>menu create main</code></p>
+            {% endif %}
+        </section>
+    {% endif %}
+</main>
+{% endblock %}

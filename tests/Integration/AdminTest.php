@@ -91,9 +91,9 @@ final class AdminTest extends SiteTestCase
         $token = $this->token('anna');
         $line = ['input' => 'config set site.name Hacked'];
 
-        self::assertSame(403, $this->request('/admin', $token, [...$line, 'form_token' => 'guess'])->getStatusCode());
-        self::assertSame(403, $this->request('/admin', $token, $line, ['HTTP_SEC_FETCH_SITE' => 'cross-site'])->getStatusCode());
-        self::assertSame(403, $this->request('/admin', $token, $line, ['HTTP_ORIGIN' => 'https://evil.example'])->getStatusCode());
+        self::assertSame(403, $this->request('/admin/console', $token, [...$line, 'form_token' => 'guess'])->getStatusCode());
+        self::assertSame(403, $this->request('/admin/console', $token, $line, ['HTTP_SEC_FETCH_SITE' => 'cross-site'])->getStatusCode());
+        self::assertSame(403, $this->request('/admin/console', $token, $line, ['HTTP_ORIGIN' => 'https://evil.example'])->getStatusCode());
         self::assertSame(403, $this->request('/admin/sign-in', '', ['name' => 'anna', 'password' => self::PASSWORD], ['HTTP_ORIGIN' => 'null'])->getStatusCode());
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM setting'));
     }
@@ -137,7 +137,7 @@ final class AdminTest extends SiteTestCase
     public function testTheConsoleWorksWithoutScripts(): void
     {
         $token = $this->token('anna');
-        $response = $this->request('/admin', $token, ['input' => 'config list']);
+        $response = $this->request('/admin/console', $token, ['input' => 'config list']);
 
         self::assertStringContainsString('<textarea', (string) $response->getContent());
         self::assertStringContainsString('<td>site.name</td>', (string) $response->getContent());
@@ -157,6 +157,64 @@ final class AdminTest extends SiteTestCase
         self::assertStringContainsString('not signed in any more', $this->console($token, 'help', code: 401));
         $this->send('user unblock bela');
         self::assertStringContainsString('not signed in any more', $this->console($token, 'help', code: 401));
+    }
+
+    public function testTheOverviewShowsWhatIsOnTheSite(): void
+    {
+        $token = $this->token('anna');
+        $empty = $this->overview($token);
+        foreach (['Nothing waits for approval', 'no articles yet', 'no front page yet', 'no menus yet'] as $text) {
+            self::assertStringContainsString($text, $empty);
+        }
+
+        $this->send('article create bell title="<b>Bell"');
+        $this->send('article create snow title="First snow" body=White');
+        $this->send('menu create main');
+        $this->send('menu main add-item label=Start address=/');
+        $this->send('layout create home');
+        $this->send('layout home add-region main');
+        $this->send('block create layout=home region=main type=content');
+        $this->send('route create /news/{slug} layout=home');
+        $this->send('route bind /news/{slug} show=article');
+        $this->send('article publish snow');
+
+        $page = $this->overview($token);
+        self::assertStringContainsString('&lt;b&gt;Bell', $page);
+        self::assertStringContainsString('2 in total, 1 published', $page);
+        self::assertStringContainsString('href="/news/snow"', $page);
+        self::assertStringNotContainsString('href="/news/bell"', $page);
+        self::assertStringContainsString('/news/{slug}', $page);
+        self::assertStringContainsString('no front page yet', $page);
+        self::assertStringContainsString('<a href="/">Start</a>', $page);
+
+        // The buttons run a command in the console.
+        self::assertStringContainsString('value="article show bell"', $page);
+        $response = $this->request('/admin/console', $token, ['input' => 'article show bell']);
+        self::assertStringContainsString('<td>draft</td>', (string) $response->getContent());
+
+        $this->send('route create / layout=home');
+        self::assertStringNotContainsString('no front page yet', $this->overview($token));
+        self::assertSame(405, $this->request('/admin', $token, ['input' => 'help'])->getStatusCode());
+    }
+
+    public function testTheOverviewObeysPermissions(): void
+    {
+        $this->send('article create snow title="First snow"');
+        $this->send('menu create main');
+        $token = $this->token('bela');
+        $page = $this->overview($token);
+        self::assertStringContainsString('Your roles do not let you see', $page);
+        foreach (['First snow', 'Articles', 'Pages', 'Menus', 'Proposals', 'front page'] as $text) {
+            self::assertStringNotContainsString($text, $page);
+        }
+
+        $this->send('role create reader');
+        $this->send('role reader grant content.read');
+        $this->send('user bela add-role reader');
+        $page = $this->overview($token);
+        self::assertStringContainsString('First snow', $page);
+        self::assertStringNotContainsString('Your roles do not let you see', $page);
+        self::assertStringNotContainsString('Menus', $page);
     }
 
     public function testSessionsEnd(): void
@@ -234,13 +292,24 @@ final class AdminTest extends SiteTestCase
     }
 
     /**
+     * @phpstan-impure
+     */
+    private function overview(string $token): string
+    {
+        $response = $this->request('/admin', $token);
+        self::assertSame(200, $response->getStatusCode());
+
+        return (string) $response->getContent();
+    }
+
+    /**
      * @param array<string, string> $fields
      *
      * @phpstan-impure
      */
     private function console(string $token, string $input, array $fields = [], int $code = 200): string
     {
-        $response = $this->request('/admin', $token, ['input' => $input, ...$fields], ['HTTP_X_CONSOLE' => '1']);
+        $response = $this->request('/admin/console', $token, ['input' => $input, ...$fields], ['HTTP_X_CONSOLE' => '1']);
         self::assertSame($code, $response->getStatusCode());
 
         return (string) $response->getContent();

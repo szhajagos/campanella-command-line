@@ -56,6 +56,7 @@ This document collects the plans for Campanella command-line. Versions follow [S
 
 ## 0.5 — News ingestion and summaries
 
+- [x] Overview of articles, pages, menus and waiting proposals in the admin area
 - [ ] Source channels: RSS/Atom, e-mail, APIs, webhooks
 - [ ] Commands for sources and incoming news, which the AI user can use, too
 - [ ] Duplicate detection

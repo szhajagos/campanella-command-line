@@ -356,6 +356,7 @@ final class McpTest extends SiteTestCase
         self::assertStringContainsString('<p class="message">&lt;script&gt;</p>', $html);
         self::assertStringContainsString('>2<span class="visually-hidden"> waiting', $html);
 
+        self::assertStringContainsString('Proposal 1</a>', (string) $this->fetch('/admin', $anna)->getContent());
         self::assertStringContainsString('Proposal 1 is approved', (string) $this->submit('/admin/proposals', $anna, ['id' => '1', 'approve' => '1'])->getContent());
         self::assertSame(422, $this->submit('/admin/proposals', $anna, ['id' => '1', 'approve' => '1'])->getStatusCode());
         self::assertStringContainsString('Nothing waits', (string) $this->submit('/admin/proposals', $anna, ['id' => '2', 'reject' => '1'])->getContent());

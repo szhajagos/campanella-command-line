@@ -18,14 +18,15 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The admin area: signing in, the own password, the web console and the proposals of the AI users.
+ * The admin area: signing in, the own password, the overview of the site, the web console and the proposals of the AI users.
  */
 final readonly class AdminController implements Area
 {
     public const string SIGN_IN = '/admin/sign-in';
     public const string PROPOSALS = '/admin/proposals';
 
-    private const string CONSOLE = '/admin';
+    private const string OVERVIEW = '/admin';
+    private const string CONSOLE = '/admin/console';
     private const string SIGN_OUT = '/admin/sign-out';
     private const string PASSWORD = '/admin/password';
 
@@ -36,16 +37,17 @@ final readonly class AdminController implements Area
         private Passwords $passwords,
         private Sessions $sessions,
         private Proposals $proposals,
+        private Overview $overview,
     ) {}
 
     public function owns(string $address): bool
     {
-        return $address === self::CONSOLE || str_starts_with($address, self::CONSOLE . '/');
+        return $address === self::OVERVIEW || str_starts_with($address, self::OVERVIEW . '/');
     }
 
     public function handle(Request $request, string $address): ?Response
     {
-        if (!\in_array($address, [self::CONSOLE, self::SIGN_IN, self::SIGN_OUT, self::PASSWORD, self::PROPOSALS], true)) {
+        if (!\in_array($address, [self::OVERVIEW, self::CONSOLE, self::SIGN_IN, self::SIGN_OUT, self::PASSWORD, self::PROPOSALS], true)) {
             return null;
         }
         $refusal = $this->pages->refuse($request);
@@ -73,10 +75,13 @@ final readonly class AdminController implements Area
         }
 
         return match ($address) {
+            self::OVERVIEW => $isPost
+                ? $this->pages->problem('Method not allowed.', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'GET, HEAD'])
+                : $this->page($request, $user, 'overview', $this->overview->for($user->actor(Actor::WEB))),
             self::CONSOLE => $isPost ? $this->run($request, $user) : $this->page($request, $user, 'console', ['result' => null, 'input' => '']),
             self::PASSWORD => $isPost ? $this->changePassword($request, $user) : $this->page($request, $user, 'password', ['error' => '']),
             self::PROPOSALS => $this->proposals($request, $user),
-            self::SIGN_OUT => $isPost ? $this->pages->endSession($request, self::SIGN_IN) : $this->pages->redirect($request, self::CONSOLE),
+            self::SIGN_OUT => $isPost ? $this->pages->endSession($request, self::SIGN_IN) : $this->pages->redirect($request, self::OVERVIEW),
         };
     }
 
@@ -107,7 +112,7 @@ final readonly class AdminController implements Area
         }
         $this->sessions->endAll($user);
 
-        return $this->pages->startSession($request, $user, self::CONSOLE);
+        return $this->pages->startSession($request, $user, self::OVERVIEW);
     }
 
     private function run(Request $request, User $user): Response
@@ -191,7 +196,7 @@ final readonly class AdminController implements Area
      */
     private static function destination(string $continue): string
     {
-        return preg_match('~^' . OAuthController::AUTHORIZE . '\?[!-\~]*$~D', $continue) === 1 ? $continue : self::CONSOLE;
+        return preg_match('~^' . OAuthController::AUTHORIZE . '\?[!-\~]*$~D', $continue) === 1 ? $continue : self::OVERVIEW;
     }
 
     private static function refusal(CommandError $error): int

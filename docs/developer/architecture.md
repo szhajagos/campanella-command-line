@@ -69,7 +69,7 @@ Campanella must run on shared hosting where the web root cannot be changed. The 
 
 The Docker development environment simulates this hosting, and automated tests check the rules (see [Development setup](development-setup.md)).
 
-The front controller, `public/index.php`, asks each `Area` whether an address belongs to it: `AdminController` (`/admin`), `OAuthController` (`/oauth` and the discovery documents) and `McpController` (`/mcp`). Everything else is a page of the site. Passwords, sessions, waiting proposals and the connections of apps are the only data that is changed without a recorded change; the first two and the last would give away secrets in the log.
+The front controller, `public/index.php`, asks each `Area` whether an address belongs to it: `AdminController` (`/admin`), `OAuthController` (`/oauth` and the discovery documents) and `McpController` (`/mcp`). Everything else is a page of the site. The start page of the admin area only shows what is there (`Overview`), each part with the permission that its `… list` command needs; its links run a reading command in the console. Passwords, sessions, waiting proposals and the connections of apps are the only data that is changed without a recorded change; the first two and the last would give away secrets in the log.
 
 Some first segments, such as `docs`, `admin` and `mcp`, are reserved and cannot be used in routes; `PathPattern` holds the list. `/_status` shows whether the site works, with details in debug mode only.
 

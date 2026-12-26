@@ -7,7 +7,7 @@
     {% if message %}<p class="message alert alert-success" role="status">{{ message }}</p>{% endif %}
     {% if error %}<p class="message alert alert-danger" role="alert">{{ error }}</p>{% endif %}
     {% for proposal in proposals %}
-        <section class="proposal card mb-3">
+        <section class="proposal card mb-3" id="proposal-{{ proposal.id }}">
             <div class="card-body">
                 <h2 class="h5">Proposal {{ proposal.id }} <small class="text-body-secondary fw-normal">by {{ proposal.user }}, {{ proposal.createdAt }} UTC</small></h2>
                 {% if proposal.note %}<p class="message">{{ proposal.note }}</p>{% endif %}

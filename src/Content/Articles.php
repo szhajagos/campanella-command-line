@@ -46,13 +46,24 @@ final readonly class Articles
     }
 
     /**
-     * @return list<array{Article, string}> the newest articles with the title of their latest revision
+     * @return list<array{Article, Revision}> the newest articles with their latest revision
      */
     public function newest(int $limit): array
     {
         $articles = $this->find('ORDER BY id DESC LIMIT ' . $limit);
 
-        return array_map(fn(Article $article): array => [$article, $this->revision($article, $article->latestRevision)->title], $articles);
+        return array_map(fn(Article $article): array => [$article, $this->revision($article, $article->latestRevision)], $articles);
+    }
+
+    /**
+     * @return array{all: int, published: int}
+     */
+    public function counts(): array
+    {
+        /** @var array{all: int, published: int} $counts */
+        $counts = $this->connection->fetchAssociative('SELECT COUNT(*) AS `all`, COUNT(published_revision) AS published FROM article');
+
+        return $counts;
     }
 
     /**
