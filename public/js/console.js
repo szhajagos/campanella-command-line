@@ -4,6 +4,7 @@
 const form = document.getElementById('console');
 const input = document.getElementById('input');
 const output = document.getElementById('output');
+const buttons = form.querySelectorAll('button');
 const history = [];
 let position = 0;
 let draft = '';
@@ -12,18 +13,39 @@ let busy = false;
 document.querySelector('.keys').hidden = false;
 output.scrollTop = output.scrollHeight;
 
-function show(html) {
-    // The server has escaped everything in it.
-    output.insertAdjacentHTML('beforeend', html);
-    output.lastElementChild.scrollIntoView({ block: 'start' });
+// The command appears at once, so that a slow answer does not look like a lost click.
+function start(text) {
+    const section = document.createElement('section');
+    section.className = 'result';
+    const command = document.createElement('pre');
+    command.className = 'input';
+    command.textContent = text;
+    const status = document.createElement('p');
+    status.className = 'message text-body-secondary';
+    status.textContent = 'Running…';
+    section.append(command, status);
+    output.append(section);
+    section.scrollIntoView();
+
+    return section;
 }
 
-function problem(message) {
-    const paragraph = document.createElement('p');
-    paragraph.className = 'message text-danger-emphasis';
-    paragraph.textContent = message;
-    output.append(paragraph);
-    paragraph.scrollIntoView();
+function finish(section, html) {
+    // The server has escaped everything in it.
+    section.insertAdjacentHTML('afterend', html);
+    section.nextElementSibling.scrollIntoView();
+    section.remove();
+}
+
+function fail(section, message) {
+    section.lastElementChild.className = 'message text-danger-emphasis';
+    section.lastElementChild.textContent = message;
+}
+
+function setBusy(value) {
+    busy = value;
+    form.setAttribute('aria-busy', String(value));
+    buttons.forEach((button) => { button.disabled = value; });
 }
 
 function recall(step) {
@@ -44,19 +66,21 @@ form.addEventListener('submit', async (event) => {
     if (busy || text === '') {
         return;
     }
-    busy = true;
-    form.setAttribute('aria-busy', 'true');
+    // Read before the buttons are disabled, because a disabled one is left out.
+    const fields = new URLSearchParams(new FormData(form, event.submitter));
+    setBusy(true);
+    const section = start(text);
     try {
         const response = await fetch(form.action, {
             method: 'POST',
             headers: { 'X-Console': '1' },
-            body: new URLSearchParams(new FormData(form, event.submitter)),
+            body: fields,
         });
         const body = await response.text();
         if (response.headers.get('Content-Type')?.startsWith('text/html')) {
-            show(body);
+            finish(section, body);
         } else {
-            problem(body);
+            fail(section, body);
         }
         if (history.at(-1) !== text) {
             history.push(text);
@@ -67,10 +91,9 @@ form.addEventListener('submit', async (event) => {
             input.value = '';
         }
     } catch {
-        problem('The server did not answer. Look at the log before you repeat the command: it may have run.');
+        fail(section, 'The server did not answer. Look at the log before you repeat the command: it may have run.');
     } finally {
-        busy = false;
-        form.removeAttribute('aria-busy');
+        setBusy(false);
         input.focus();
     }
 });
@@ -81,7 +104,9 @@ input.addEventListener('keydown', (event) => {
     }
     if (event.key === 'Enter' && !event.shiftKey) {
         event.preventDefault();
-        form.requestSubmit(form.querySelector('button:not([name])'));
+        if (!busy) {
+            form.requestSubmit(form.querySelector('button:not([name])'));
+        }
     } else if (event.key === 'ArrowUp' && !input.value.slice(0, input.selectionStart).includes('\n')) {
         event.preventDefault();
         recall(-1);

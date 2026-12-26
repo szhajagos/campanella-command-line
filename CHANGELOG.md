@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Users, roles and permissions (`user …`, `role …` and `permission list` commands). The first user may do everything and cannot be blocked or removed.
-- Admin area at `/admin` with sign-in, a page for changing the own password, and a web console that runs the same commands and scripts as the command line, with dry run.
+- Admin area at `/admin` with sign-in, a page for changing the own password, and a web console that runs the same commands and scripts as the command line, with dry run. The console shows at once that a command is running.
 - `bin/campanella user:password` sets the password of a user.
 - Example script with three usual roles.
 - Architecture decision record 0008.
