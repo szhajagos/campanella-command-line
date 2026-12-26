@@ -9,38 +9,33 @@ use Campanella\Access\Sessions;
 use Campanella\Access\SignIn;
 use Campanella\Access\TooManyAttempts;
 use Campanella\Access\User;
+use Campanella\Ai\Proposals;
 use Campanella\Command\Actor;
-use Campanella\Command\CommandBus;
 use Campanella\Command\CommandError;
 use Campanella\Command\Execution;
-use Campanella\Command\Registry;
-use Campanella\Command\Script;
-use Campanella\Site\Settings;
-use Campanella\View\Templates;
-use Symfony\Component\HttpFoundation\Cookie;
-use Symfony\Component\HttpFoundation\RedirectResponse;
+use Campanella\Command\Runner;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The admin area: signing in, the own password and the web console.
+ * The admin area: signing in, the own password, the web console and the proposals of the AI users.
  */
-final readonly class AdminController
+final readonly class AdminController implements Area
 {
+    public const string SIGN_IN = '/admin/sign-in';
+    public const string PROPOSALS = '/admin/proposals';
+
     private const string CONSOLE = '/admin';
-    private const string SIGN_IN = '/admin/sign-in';
     private const string SIGN_OUT = '/admin/sign-out';
     private const string PASSWORD = '/admin/password';
 
     public function __construct(
-        private Registry $registry,
-        private CommandBus $bus,
+        private PrivatePages $pages,
+        private Runner $runner,
         private SignIn $signIn,
         private Passwords $passwords,
         private Sessions $sessions,
-        private Settings $settings,
-        private Templates $templates,
-        private bool $insecureAllowed,
+        private Proposals $proposals,
     ) {}
 
     public function owns(string $address): bool
@@ -48,77 +43,57 @@ final readonly class AdminController
         return $address === self::CONSOLE || str_starts_with($address, self::CONSOLE . '/');
     }
 
-    /**
-     * @return Response|null null if there is no such page
-     */
     public function handle(Request $request, string $address): ?Response
     {
-        if (!\in_array($address, [self::CONSOLE, self::SIGN_IN, self::SIGN_OUT, self::PASSWORD], true)) {
+        if (!\in_array($address, [self::CONSOLE, self::SIGN_IN, self::SIGN_OUT, self::PASSWORD, self::PROPOSALS], true)) {
             return null;
         }
-        if (!$request->isSecure() && !$this->insecureAllowed) {
-            return $this->problem('The admin area works over HTTPS only. Open this page with https:// at the beginning.', Response::HTTP_FORBIDDEN);
-        }
-        $isPost = $request->isMethod('POST');
-        if (!$isPost && !$request->isMethodSafe()) {
-            return $this->problem('Method not allowed.', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'GET, HEAD, POST']);
-        }
-        if ($isPost && !self::isFromThisSite($request)) {
-            return $this->problem('This request came from another site and was refused.', Response::HTTP_FORBIDDEN);
+        $refusal = $this->pages->refuse($request);
+        if ($refusal !== null) {
+            return $refusal;
         }
 
-        $token = $request->cookies->getString(self::cookieName($request));
-        $user = $token === '' ? null : $this->sessions->user($token);
+        $isPost = $request->isMethod('POST');
+        $user = $this->pages->user($request);
         if ($address === self::SIGN_IN) {
             return match (true) {
                 $isPost => $this->signIn($request),
-                $user !== null => $this->redirect($request, self::CONSOLE),
-                default => $this->page('sign-in', ['name' => '', 'error' => '']),
+                $user !== null => $this->pages->redirect($request, self::destination($request->query->getString('continue'))),
+                default => $this->pages->page('sign-in', ['name' => '', 'error' => '', 'continue' => $request->query->getString('continue')]),
             };
         }
         if ($user === null) {
             return $request->headers->has('X-Console')
-                ? $this->page('expired', [], Response::HTTP_UNAUTHORIZED)
-                : $this->redirect($request, self::SIGN_IN);
+                ? $this->pages->page('expired', [], Response::HTTP_UNAUTHORIZED)
+                : $this->pages->redirect($request, self::SIGN_IN);
         }
-
-        $shared = ['user' => $user, 'form_token' => Sessions::formToken($token)];
-        if ($isPost && !hash_equals($shared['form_token'], $request->request->getString('form_token'))) {
-            return $this->problem('This page is out of date. Reload it and try again.', Response::HTTP_FORBIDDEN);
+        $refusal = $this->pages->refuseForm($request);
+        if ($refusal !== null) {
+            return $refusal;
         }
 
         return match ($address) {
-            self::CONSOLE => $isPost ? $this->run($request, $user, $shared) : $this->page('console', [...$shared, 'result' => null, 'input' => '']),
-            self::PASSWORD => $isPost ? $this->changePassword($request, $user, $shared) : $this->page('password', [...$shared, 'error' => '']),
-            self::SIGN_OUT => $isPost ? $this->signOut($request, $token) : $this->redirect($request, self::CONSOLE),
+            self::CONSOLE => $isPost ? $this->run($request, $user) : $this->page($request, $user, 'console', ['result' => null, 'input' => '']),
+            self::PASSWORD => $isPost ? $this->changePassword($request, $user) : $this->page($request, $user, 'password', ['error' => '']),
+            self::PROPOSALS => $this->proposals($request, $user),
+            self::SIGN_OUT => $isPost ? $this->pages->endSession($request, self::SIGN_IN) : $this->pages->redirect($request, self::CONSOLE),
         };
     }
 
     private function signIn(Request $request): Response
     {
         $name = $request->request->getString('name');
+        $continue = $request->request->getString('continue');
         try {
             $user = $this->signIn->check($name, $request->request->getString('password'), (string) $request->getClientIp());
         } catch (CommandError $error) {
-            return $this->page('sign-in', ['name' => $name, 'error' => $error->getMessage()], self::refusal($error));
+            return $this->pages->page('sign-in', ['name' => $name, 'error' => $error->getMessage(), 'continue' => $continue], self::refusal($error));
         }
 
-        return $this->startSession($request, $user);
+        return $this->pages->startSession($request, $user, self::destination($continue));
     }
 
-    private function signOut(Request $request, string $token): Response
-    {
-        $this->sessions->end($token);
-        $response = $this->redirect($request, self::SIGN_IN);
-        $response->headers->clearCookie(self::cookieName($request), '/', null, $request->isSecure(), true, Cookie::SAMESITE_LAX);
-
-        return $response;
-    }
-
-    /**
-     * @param array<string, mixed> $shared
-     */
-    private function changePassword(Request $request, User $user, array $shared): Response
+    private function changePassword(Request $request, User $user): Response
     {
         $new = $request->request->getString('new');
         try {
@@ -128,46 +103,23 @@ final readonly class AdminController
             $this->signIn->check($user->name, $request->request->getString('current'), (string) $request->getClientIp());
             $this->passwords->set($user, $new);
         } catch (CommandError $error) {
-            return $this->page('password', [...$shared, 'error' => $error->getMessage()], self::refusal($error));
+            return $this->page($request, $user, 'password', ['error' => $error->getMessage()], self::refusal($error));
         }
         $this->sessions->endAll($user);
 
-        return $this->startSession($request, $user);
+        return $this->pages->startSession($request, $user, self::CONSOLE);
     }
 
-    private function startSession(Request $request, User $user): Response
+    private function run(Request $request, User $user): Response
     {
-        $response = $this->redirect($request, self::CONSOLE);
-        // No end date, so the browser forgets it when it closes; the server has its own limits.
-        $response->headers->setCookie(Cookie::create(
-            self::cookieName($request),
-            $this->sessions->start($user),
-            secure: $request->isSecure(),
-            httpOnly: true,
-            sameSite: Cookie::SAMESITE_LAX,
-        ));
-
-        return $response;
-    }
-
-    /**
-     * One line is a command, several lines are a script.
-     *
-     * @param array<string, mixed> $shared
-     */
-    private function run(Request $request, User $user, array $shared): Response
-    {
-        $input = trim(str_replace("\r\n", "\n", $request->request->getString('input')));
+        $input = Runner::clean($request->request->getString('input'));
         $dryRun = $request->request->has('dry-run');
-        $actor = $user->actor(Actor::WEB);
         $executions = [];
         $error = '';
         $code = Response::HTTP_OK;
 
         try {
-            $executions = str_contains($input, "\n")
-                ? $this->bus->dispatchScript(Script::parse($input, $this->registry), $actor, $dryRun)
-                : [$this->bus->dispatch($this->registry->fromText($input), $actor, $dryRun)];
+            $executions = $this->runner->run($input, $user->actor(Actor::WEB), $dryRun);
         } catch (CommandError $exception) {
             $error = $exception->getMessage();
             $code = Response::HTTP_UNPROCESSABLE_ENTITY;
@@ -177,7 +129,7 @@ final readonly class AdminController
             'dry_run' => $dryRun,
             'error' => $error,
             'executions' => array_map(static fn(Execution $execution): array => [
-                'message' => ($execution->logId === null || $execution->outcome->message === '' ? '' : "#$execution->logId ") . $execution->outcome->message,
+                'message' => $execution->message(),
                 'rows' => $execution->outcome->rows,
                 'changes' => $dryRun ? array_map(static fn($change): string => $change->describe(), $execution->changes) : [],
             ], $executions),
@@ -185,69 +137,65 @@ final readonly class AdminController
 
         // The script of the page adds the result to those above; without it the whole page is sent.
         return $request->headers->has('X-Console')
-            ? $this->page('result', ['result' => $result], $code)
-            : $this->page('console', [...$shared, 'result' => $result, 'input' => $error === '' ? '' : $input], $code);
+            ? $this->pages->page('result', ['result' => $result], $code)
+            : $this->page($request, $user, 'console', ['result' => $result, 'input' => $error === '' ? '' : $input], $code);
+    }
+
+    /**
+     * Lists what waits for a decision. The buttons run the same commands that the console knows.
+     */
+    private function proposals(Request $request, User $user): Response
+    {
+        $actor = $user->actor(Actor::WEB);
+        if (!$actor->can('proposal.decide')) {
+            return $this->pages->problem('This needs the "proposal.decide" permission.', Response::HTTP_FORBIDDEN);
+        }
+        $message = $error = '';
+        if ($request->isMethod('POST')) {
+            $id = $request->request->getInt('id');
+            try {
+                $executions = $this->runner->run(
+                    \sprintf($request->request->has('approve') ? 'proposal approve %d' : 'proposal reject %d', $id),
+                    $actor,
+                );
+                $message = $executions[0]->outcome->message;
+            } catch (CommandError $exception) {
+                $error = \sprintf('Proposal %d: %s', $id, $exception->getMessage());
+            }
+        }
+
+        return $this->page($request, $user, 'proposals', [
+            'proposals' => $this->proposals->pending(),
+            'message' => $message,
+            'error' => $error,
+        ], $error === '' ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY);
+    }
+
+    /**
+     * A page with the header of the admin area.
+     *
+     * @param array<string, mixed> $variables
+     */
+    private function page(Request $request, User $user, string $template, array $variables, int $code = Response::HTTP_OK): Response
+    {
+        return $this->pages->page($template, [
+            'user' => $user,
+            'form_token' => $this->pages->formToken($request),
+            'waiting' => $user->actor(Actor::WEB)->can('proposal.decide') ? $this->proposals->countPending() : null,
+            ...$variables,
+        ], $code);
+    }
+
+    /**
+     * Where to go after signing in: only our own page for connecting an app can ask for it.
+     */
+    private static function destination(string $continue): string
+    {
+        return preg_match('~^' . OAuthController::AUTHORIZE . '\?[!-\~]*$~D', $continue) === 1 ? $continue : self::CONSOLE;
     }
 
     private static function refusal(CommandError $error): int
     {
         return $error instanceof TooManyAttempts ? Response::HTTP_TOO_MANY_REQUESTS : Response::HTTP_UNPROCESSABLE_ENTITY;
-    }
-
-    /**
-     * Browsers say where a form was sent from. Other clients send neither header, and they carry nobody's cookies.
-     */
-    private static function isFromThisSite(Request $request): bool
-    {
-        $site = $request->headers->get('Sec-Fetch-Site');
-        $origin = $request->headers->get('Origin');
-
-        return $site !== null
-            ? \in_array($site, ['same-origin', 'none'], true)
-            : $origin === null || $origin === $request->getSchemeAndHttpHost();
-    }
-
-    /**
-     * With this prefix browsers accept the cookie from this very host over HTTPS only.
-     */
-    private static function cookieName(Request $request): string
-    {
-        return ($request->isSecure() ? '__Host-' : '') . 'campanella';
-    }
-
-    private function redirect(Request $request, string $address): Response
-    {
-        return $this->protect(new RedirectResponse($request->getBaseUrl() . $address, Response::HTTP_SEE_OTHER));
-    }
-
-    /**
-     * @param array<string, mixed> $variables
-     */
-    private function page(string $template, array $variables, int $code = Response::HTTP_OK): Response
-    {
-        $html = $this->templates->render('admin/' . $template, ['site_name' => $this->settings->all()['site.name'], ...$variables]);
-
-        return $this->protect(new Response($html, $code, ['Content-Type' => 'text/html; charset=UTF-8']));
-    }
-
-    /**
-     * @param array<string, string> $headers
-     */
-    private function problem(string $message, int $code, array $headers = []): Response
-    {
-        return $this->protect(new Response($message, $code, ['Content-Type' => 'text/plain; charset=UTF-8', ...$headers]));
-    }
-
-    private function protect(Response $response): Response
-    {
-        $response->headers->add([
-            'Cache-Control' => 'no-store',
-            'Content-Security-Policy' => "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
-            'Referrer-Policy' => 'same-origin',
-            'X-Content-Type-Options' => 'nosniff',
-            'X-Robots-Tag' => 'noindex',
-        ]);
-
-        return $response;
     }
 }

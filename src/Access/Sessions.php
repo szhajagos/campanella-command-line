@@ -57,8 +57,12 @@ final readonly class Sessions
         $this->connection->executeStatement('DELETE FROM user_session WHERE token_hash = ?', [self::hash($token)]);
     }
 
+    /**
+     * Also disconnects the apps that act as this user, or that this user has connected.
+     */
     public function endAll(User $user): void
     {
+        $this->connection->executeStatement('DELETE FROM oauth_grant WHERE ? IN (user_id, approved_by)', [$user->id]);
         $this->connection->executeStatement('DELETE FROM user_session WHERE user_id = ?', [$user->id]);
     }
 

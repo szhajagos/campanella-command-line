@@ -1,6 +1,6 @@
 # ADR 0003: Reuse the MCP and OAuth design of an earlier project
 
-- Status: accepted
+- Status: accepted; the code was written anew in the end, see [ADR 0009](0009-ai-users-and-sign-in.md)
 - Date: 2026-12-25
 
 ## Context

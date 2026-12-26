@@ -14,8 +14,8 @@ This document collects the plans for Campanella command-line. Versions follow [S
 | AI integration | Campanella exposes an MCP server; the AI connects as a connector. No AI API key needed. |
 | Repository | https://github.com/szhajagos/campanella-command-line |
 | Test hosting | https://campanella.mcpadventure.com |
-| MCP stack | Official PHP MCP SDK (`mcp/sdk`), Streamable HTTP transport, PSR-7 (`nyholm/psr7`), SAPI emitter (`laminas/laminas-httphandlerrunner`) |
-| AI sign-in | Own OAuth 2.1 authorization server, ported from the author's earlier MCP project |
+| MCP stack | Official PHP MCP SDK (`mcp/sdk`), Streamable HTTP transport, PSR-7 (`nyholm/psr7`) |
+| AI sign-in | Own OAuth 2.1 authorization server, see [ADR 0009](docs/developer/adr/0009-ai-users-and-sign-in.md) |
 
 ## 0.1 — Core and command bus (done, 2026-12-25)
 
@@ -46,17 +46,18 @@ This document collects the plans for Campanella command-line. Versions follow [S
 
 ## 0.4 — AI user via MCP
 
-- [ ] MCP server endpoint (Streamable HTTP over HTTPS) on top of the command bus, built with the official PHP MCP SDK
-- [ ] OAuth 2.1 sign-in mapped to the AI user account: discovery metadata (RFC 8414, RFC 9728), dynamic client registration (RFC 7591) and Client ID Metadata Documents, authorization code with PKCE (S256), rotating refresh tokens. Ported from the author's earlier MCP project and relicensed under MIT.
-- [ ] Unauthenticated clients may connect and list tools, but every tool call returns 401, which makes the AI client start the sign-in
-- [ ] Tools: run command, dry run, list and read content, list sources
-- [ ] AI modes: suggest only (approval queue), limited autonomy (rate limits), full autonomy
-- [ ] Hard limits: the AI cannot change its own permissions or manage users; kill switch
-- [ ] Test the MCP endpoint and OAuth sign-in on the test subdomain (the same hosting already serves another PHP MCP connector built on the same stack)
+- [x] MCP server endpoint (Streamable HTTP over HTTPS) on top of the command bus, built with the official PHP MCP SDK
+- [x] OAuth 2.1 sign-in mapped to the AI user account: discovery metadata (RFC 8414, RFC 9728), dynamic client registration (RFC 7591) and Client ID Metadata Documents, authorization code with PKCE (S256), rotating refresh tokens
+- [x] Unauthenticated clients may connect and list tools, but every tool call returns 401, which makes the AI client start the sign-in
+- [x] Tools: read, dry run, run commands
+- [x] AI modes: suggest only (approval queue), limited autonomy (rate limits), full autonomy
+- [x] Hard limits: the AI cannot change its own permissions or manage users; kill switch
+- [ ] Test the MCP endpoint and OAuth sign-in with Claude on the test subdomain
 
 ## 0.5 — News ingestion and summaries
 
 - [ ] Source channels: RSS/Atom, e-mail, APIs, webhooks
+- [ ] Commands for sources and incoming news, which the AI user can use, too
 - [ ] Duplicate detection
 - [ ] AI summaries with links to the original sources
 - [ ] Labelling of AI-generated content (EU AI Act transparency)

@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: the command bus, the command log, layouts, routes, articles, tags, menus, users, roles and the web console exist; the rest is planned.
+> Status: the command bus, the command log, layouts, routes, articles, tags, menus, users, roles, the web console and the MCP server for AI users exist; the rest is planned.
 
 ## Principle: everything is a command
 
@@ -24,7 +24,7 @@ MCP (AI) ────┘                                                        
 Each executed command is stored with:
 
 - the user who ran it and the permission it needs,
-- the time and the source (CLI, web console, MCP),
+- the time and the source (CLI, web console, MCP, or an approved proposal of an AI user),
 - the input, the result and the data needed to undo it.
 
 Read-only commands and dry runs are not logged. Refused attempts (missing permission) and failed commands are.
@@ -67,9 +67,9 @@ Campanella must run on shared hosting where the web root cannot be changed. The 
 - forward the `Authorization` header to PHP,
 - keep `/.well-known/` reachable (certificates and OAuth discovery).
 
-The Docker development environment simulates this hosting, and automated tests check the rules (see [Development setup](development-setup.md)). `/mcp` is answered by the front controller, `public/index.php`, once the endpoint exists.
+The Docker development environment simulates this hosting, and automated tests check the rules (see [Development setup](development-setup.md)).
 
-The admin area at `/admin` is answered by `AdminController`. Its passwords and sessions are the only data that is changed without a command.
+The front controller, `public/index.php`, asks each `Area` whether an address belongs to it: `AdminController` (`/admin`), `OAuthController` (`/oauth` and the discovery documents) and `McpController` (`/mcp`). Everything else is a page of the site. Passwords, sessions, waiting proposals and the connections of apps are the only data that is changed without a recorded change; the first two and the last would give away secrets in the log.
 
 Some first segments, such as `docs`, `admin` and `mcp`, are reserved and cannot be used in routes; `PathPattern` holds the list. `/_status` shows whether the site works, with details in debug mode only.
 
@@ -82,7 +82,8 @@ Some first segments, such as `docs`, `admin` and `mcp`, are reserved and cannot 
 | Content | articles, revisions, sources, stories |
 | Navigation | menus, menu items |
 | Taxonomy | tags |
-| Access | users, roles, permissions, passwords, sessions, access tokens |
+| Access | users, roles, permissions, passwords, sessions |
+| AI | proposals, apps, connections and their tokens |
 | System | command log, configuration, job queue |
 
 ## Background jobs
@@ -94,7 +95,7 @@ News ingestion and other long-running work run from a job queue triggered by cro
 ```
 campanella-command-line/
 ├── bin/campanella
-├── src/            Core, Command, Console, Layout, Content, Navigation, Routing, Access, Mcp, Ingest
+├── src/            Core, Command, Console, Layout, Content, Navigation, Routing, Access, Ai, OAuth, Mcp, Http, Ingest
 ├── config/
 ├── database/migrations/
 ├── templates/

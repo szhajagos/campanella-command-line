@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Campanella\Access;
 
+use Campanella\Command\Actor;
 use Campanella\Command\Arguments;
 use Campanella\Command\Command;
 use Campanella\Command\Context;
@@ -28,12 +29,14 @@ final readonly class UserShowCommand implements Command
         $user = $this->users->get($arguments->text('user'));
 
         return new Outcome(\sprintf(
-            "User %d: %s\nCreated: %s UTC\nStatus: %s\nPassword: %s\nRoles: %s\nPermissions: %s",
+            "User %d: %s\nCreated: %s UTC\nStatus: %s\n%s\nRoles: %s\nPermissions: %s",
             $user->id,
             $user->name,
             $user->createdAt,
             $user->blocked ? 'blocked' : 'active',
-            $user->hasPassword ? 'set' : 'not set, so signing in is not possible',
+            $user->aiMode === null
+                ? 'Password: ' . ($user->hasPassword ? 'set' : 'not set, so signing in is not possible')
+                : \sprintf('AI user, mode: %s. Whatever its roles say, it never gets: %s', $user->aiMode->value, implode(', ', Actor::NEVER_FOR_AI)),
             implode(', ', $user->roles) ?: 'none',
             $user->permissions === null ? 'everything' : (implode(', ', $user->permissions) ?: 'none'),
         ));

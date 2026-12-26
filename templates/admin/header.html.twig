@@ -1,6 +1,7 @@
 <header class="d-flex flex-wrap align-items-center gap-3 border-bottom px-3 py-2">
     <a class="fw-semibold text-body text-decoration-none me-auto" href="/admin">{{ site_name }}</a>
     <a href="/">View site</a>
+    {% if waiting is not null %}<a href="/admin/proposals">Proposals{% if waiting %} <span class="badge text-bg-primary">{{ waiting }}<span class="visually-hidden"> waiting</span></span>{% endif %}</a>{% endif %}
     <a href="/admin/password">Password</a>
     <form method="post" action="/admin/sign-out">
         <input type="hidden" name="form_token" value="{{ form_token }}">

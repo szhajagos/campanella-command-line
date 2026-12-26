@@ -9,7 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- MCP endpoint at `/mcp`, so that an AI assistant such as Claude can use the site through the command language. It has tools for reading, for a dry run and for changes.
+- AI users (`ai …` commands) with three modes: every change waits for approval, changes run at once up to a number per hour, or all run at once.
+- Proposals: the page `/admin/proposals` and the `proposal …` commands show what an AI user wants to change, and run or reject it.
+- OAuth 2.1 sign-in, where a person connects an app to an AI user.
+- Example script with an AI user and its role.
+- Architecture decision record 0009.
+
 ### Changed
+
+- This version changes the database schema; run `composer install` and `bin/campanella database:migrate`.
+- `user …` commands from before this version cannot be undone any more.
 
 ### Deprecated
 
@@ -18,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 ### Security
+
+- An AI user can never manage users, roles or AI users, or approve its own proposals. `user block` stops it at once.
 
 ## [0.3.0] - 2026-12-26
 

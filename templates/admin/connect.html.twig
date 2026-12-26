@@ -1,0 +1,43 @@
+{% extends 'admin/base.html.twig' %}
+{% block title %}Connect an app{% endblock %}
+{% block body %}
+<main class="narrow container py-5">
+    <h1 class="h3 mb-4">Connect {{ client.host ?? 'an app' }} to {{ site_name }}?</h1>
+    <p>
+        {% if client.host %}
+            <strong>{{ client.host }}</strong> asks for access. The app calls itself “{{ client.name }}”.
+        {% else %}
+            An app that calls itself “{{ client.name }}” asks for access. Nobody has checked this name.
+        {% endif %}
+    </p>
+    {% if redirect_uri.isLoopback %}
+        <p class="alert alert-warning">The answer goes to a program on your own computer (<strong>{{ redirect_uri.host }}</strong>). Continue only if you have just started the connection there yourself.</p>
+    {% else %}
+        <p>The answer goes to <strong>{{ redirect_uri.host }}</strong>. Continue only if you have just started the connection there yourself.</p>
+    {% endif %}
+    {% if users %}
+        <form method="post" action="{{ action }}">
+            <input type="hidden" name="form_token" value="{{ form_token }}">
+            <fieldset class="mb-3">
+                <legend class="fs-6">It will act as this AI user:</legend>
+                {% for ai in users %}
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="user" id="user-{{ ai.name }}" value="{{ ai.name }}" required{{ loop.first ? ' checked' }}>
+                        <label class="form-check-label" for="user-{{ ai.name }}">
+                            <strong>{{ ai.name }}</strong>: {{ ai.aiMode.describe(ai.aiLimit) }}<br>
+                            <span class="small text-body-secondary">Permissions: {{ ai.permissions is null ? 'everything except managing users' : (ai.permissions|join(', ') ?: 'none yet; give it a role') }}</span>
+                        </label>
+                    </div>
+                {% endfor %}
+            </fieldset>
+            <div class="d-flex gap-2">
+                <button class="btn btn-primary" name="allow" value="1">Allow</button>
+                <button class="btn btn-outline-secondary" name="deny" value="1">Cancel</button>
+            </div>
+        </form>
+    {% else %}
+        <p class="alert alert-warning">There is no AI user that you could connect. Create one in the <a href="/admin">console</a>, for example with <code>ai create claude</code>, and then connect again.</p>
+    {% endif %}
+    <p class="small text-body-secondary mt-4 mb-0">You are signed in as {{ person.name }}. To end the access later: <code>ai disconnect &lt;user&gt;</code></p>
+</main>
+{% endblock %}

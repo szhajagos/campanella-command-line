@@ -19,4 +19,12 @@ final readonly class Execution
         public bool $dryRun,
         public ?int $logId,
     ) {}
+
+    /**
+     * The message with the log id, which undo needs.
+     */
+    public function message(): string
+    {
+        return ($this->logId === null || $this->outcome->message === '' ? '' : "#$this->logId ") . $this->outcome->message;
+    }
 }

@@ -1,0 +1,27 @@
+# An AI user for an assistant such as Claude, with the rights for building and writing the site.
+#   bin/campanella run docs/examples/ai-user.ccl --dry-run
+#   bin/campanella run docs/examples/ai-user.ccl
+# or paste it into the web console.
+#
+# In the "suggest" mode every change waits for your approval at /admin/proposals.
+# Before you choose another mode, take away what it should not do by itself:
+#   role assistant revoke content.publish
+
+role create assistant
+role assistant grant content.read
+role assistant grant content.write
+role assistant grant content.publish
+role assistant grant tag.manage
+role assistant grant menu.read
+role assistant grant menu.edit
+role assistant grant layout.read
+role assistant grant layout.edit
+role assistant grant route.read
+role assistant grant route.edit
+role assistant grant config.read
+role assistant grant config.edit
+role assistant grant log.read
+role assistant grant log.undo
+
+ai create claude mode=suggest
+user claude add-role assistant

@@ -29,6 +29,9 @@ final readonly class FrontController
     /** Cannot collide with a route, because their segments do not start with "_". */
     private const string STATUS_PATH = '/_status';
 
+    /**
+     * @param list<Area> $areas
+     */
     public function __construct(
         private Routes $routes,
         private Layouts $layouts,
@@ -39,15 +42,15 @@ final readonly class FrontController
         private Settings $settings,
         private Templates $templates,
         private SystemStatus $status,
-        private AdminController $admin,
+        private array $areas,
         private bool $debug,
     ) {}
 
     public function handle(Request $request): Response
     {
         $address = rawurldecode($request->getPathInfo());
-        $isAdmin = $this->admin->owns($address);
-        if (!$isAdmin && !$request->isMethodSafe()) {
+        $area = array_find($this->areas, static fn(Area $area): bool => $area->owns($address));
+        if ($area === null && !$request->isMethodSafe()) {
             return $this->text('Method not allowed.', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'GET, HEAD']);
         }
         if ($address === self::STATUS_PATH) {
@@ -55,8 +58,8 @@ final readonly class FrontController
         }
 
         try {
-            if ($isAdmin) {
-                return $this->admin->handle($request, $address) ?? $this->notFound();
+            if ($area !== null) {
+                return $area->handle($request, $address) ?? $this->notFound();
             }
 
             $match = $this->routes->match($address);

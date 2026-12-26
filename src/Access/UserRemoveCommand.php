@@ -31,6 +31,8 @@ final readonly class UserRemoveCommand implements Command
         }
         $context->changes->delete(Users::TABLE, ['id' => $user->id]);
 
-        return new Outcome(\sprintf('The user "%s" is removed. After an undo they need a new password.', $user->name));
+        return new Outcome(\sprintf($user->aiMode === null
+            ? 'The user "%s" is removed. After an undo they need a new password.'
+            : 'The AI user "%s" is removed. After an undo it has to be connected again.', $user->name));
     }
 }

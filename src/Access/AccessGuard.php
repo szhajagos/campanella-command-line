@@ -31,8 +31,15 @@ final readonly class AccessGuard implements ChangeGuard
                 $touched[(int) $change->key['user_id']] = true;
                 $rolesOfUsers[] = (string) $change->key['role'];
             } elseif ($change->table === Roles::PERMISSION_TABLE) {
+                if ($actor->isAi) {
+                    throw new AccessDenied('An AI user cannot change roles.');
+                }
                 $this->mustHold($actor, [(string) $change->key['permission']], 'You can only give or take permissions that you have yourself.');
             }
+        }
+
+        if ($actor->isAi && $touched !== []) {
+            throw new AccessDenied('An AI user cannot change users or what they may do.');
         }
 
         foreach (array_keys($touched) as $id) {

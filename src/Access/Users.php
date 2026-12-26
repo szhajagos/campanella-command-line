@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Campanella\Access;
 
+use Campanella\Ai\AiMode;
 use Campanella\Command\CommandError;
 use Doctrine\DBAL\Connection;
 
@@ -18,7 +19,7 @@ final readonly class Users
     /** The name that the command log uses for people with shell access. */
     private const string RESERVED_NAME = 'console';
 
-    private const string SELECT = 'SELECT u.id, u.name, u.blocked, u.created_at, p.user_id IS NOT NULL AS has_password
+    private const string SELECT = 'SELECT u.id, u.name, u.blocked, u.created_at, u.ai_mode, u.ai_limit, p.user_id IS NOT NULL AS has_password
         FROM user u LEFT JOIN user_password p ON p.user_id = u.id ';
 
     public function __construct(private Connection $connection, private Roles $roles) {}
@@ -50,6 +51,24 @@ final readonly class Users
     }
 
     /**
+     * @return list<User>
+     */
+    public function ai(): array
+    {
+        return $this->select('WHERE u.ai_mode IS NOT NULL ORDER BY u.name');
+    }
+
+    /**
+     * @throws CommandError when it does not exist or is a person
+     */
+    public function getAi(string $name): User
+    {
+        $user = $this->get($name);
+
+        return $user->aiMode !== null ? $user : throw new CommandError(\sprintf('"%s" is not an AI user. Try: ai list', $name));
+    }
+
+    /**
      * @throws CommandError when the name cannot be used
      */
     public function checkNewName(string $name): string
@@ -66,7 +85,7 @@ final readonly class Users
      */
     private function select(string $condition, string|int ...$values): array
     {
-        /** @var list<array{id: int, name: string, blocked: int, created_at: string, has_password: int}> $rows */
+        /** @var list<array{id: int, name: string, blocked: int, created_at: string, ai_mode: string|null, ai_limit: int|null, has_password: int}> $rows */
         $rows = $this->connection->fetchAllAssociative(self::SELECT . $condition, array_values($values));
 
         return array_map(function (array $row): User {
@@ -83,6 +102,8 @@ final readonly class Users
                 $row['has_password'] === 1,
                 $roles,
                 $everything ? null : $permissions,
+                $row['ai_mode'] === null ? null : AiMode::from($row['ai_mode']),
+                $row['ai_limit'] ?? 0,
             );
         }, $rows);
     }

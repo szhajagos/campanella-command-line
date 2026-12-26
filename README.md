@@ -4,9 +4,9 @@
 
 Every change to a site — adding a column to a layout region, placing a block, creating a URL route, publishing an article — is a **command**. Commands can be issued one at a time or as a batch script, they are validated, logged, and can be previewed with a dry run or undone.
 
-A built-in **AI user** can sign in to the system like any other user. Depending on the permissions granted by the administrator, it can write and publish content, tag related stories, build menus, promote important news to the front page, and create timelines or infographics.
+A built-in **AI user** can sign in to the system like any other user. Depending on the permissions granted by the administrator, and with approval if they want it, it can write and publish content, tag related stories, build menus, promote important news to the front page, and create timelines or infographics.
 
-> **Status:** version 0.3, not usable as a complete CMS yet. The command bus with its log, dry run and undo, layouts, blocks and routes work; so do articles with revisions, news lists, tags, menus, batch scripts, users, roles, permissions and the web console. The connection of the AI user is next. See [ROADMAP.md](ROADMAP.md).
+> **Status:** version 0.4 in development, not usable as a complete CMS yet. The command bus with its log, dry run and undo, layouts, blocks and routes work; so do articles with revisions, news lists, tags, menus, batch scripts, users, roles, permissions and the web console. An AI assistant can connect as an [AI user](docs/developer/ai-user.md). News sources are next. See [ROADMAP.md](ROADMAP.md).
 
 ## Key ideas
 

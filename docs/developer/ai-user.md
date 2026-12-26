@@ -1,63 +1,103 @@
 # AI user and MCP integration
 
-> Status: draft, planning phase.
+An AI assistant, such as Claude, is a user of Campanella. It has its own account, and every command it runs goes through the same permission checks and command log as that of a person.
 
-## The AI is a user
+Campanella does not call an AI provider, so it needs no API key. It is an [MCP](https://modelcontextprotocol.io/) (Model Context Protocol) server instead: the assistant connects to it, and you talk to the assistant in your own words. The reasons are in [ADR 0002](adr/0002-ai-via-mcp-server.md) and [ADR 0009](adr/0009-ai-users-and-sign-in.md).
 
-The AI has its own user account. It signs in, and every command it runs goes through the same permission checks and command log as a human user.
+## Connecting Claude
 
-## Connection: Campanella is an MCP server
+The site must be reachable from the internet over HTTPS.
 
-Campanella does **not** call an AI provider's API, so no AI API key is required. Instead Campanella exposes an [MCP](https://modelcontextprotocol.io/) (Model Context Protocol) server. An AI assistant, such as Claude, adds Campanella as a custom connector and acts as the Campanella AI user.
+1. Create the AI user, for example with [ai-user.ccl](../examples/ai-user.ccl). Paste it into the web console, or run it on the server:
 
-- Library: the official PHP MCP SDK (`mcp/sdk`), with `nyholm/psr7` for requests and `laminas/laminas-httphandlerrunner` to send responses.
-- Transport: Streamable HTTP over HTTPS, reachable from the internet, at `/mcp`.
-- Authentication: Campanella's own OAuth 2.1 authorization server, mapped to the AI user account:
-  - discovery: authorization server metadata (RFC 8414) and protected resource metadata (RFC 9728),
-  - clients: Dynamic Client Registration (RFC 7591) and Client ID Metadata Documents,
-  - authorization code flow with PKCE (S256 only), public clients without secrets,
-  - short-lived access tokens and rotating refresh tokens with reuse detection,
-  - only token hashes are stored in the database.
-- Sign-in trigger: a client without a token may connect and list the tools, but any `tools/call` returns `401` with a `WWW-Authenticate` header. The AI client then starts the OAuth sign-in.
-- Hosting: on shared Apache hosting the `Authorization` header must be forwarded to PHP by `.htaccess`.
-- Origin: this design is ported from the author's earlier MCP project, which already runs on the planned test hosting. See [ADR 0003](adr/0003-reuse-mcp-oauth-from-earlier-project.md).
-- Planned tools: run command, dry run, list and read content, list sources and incoming news, read the command log.
+   ```
+   bin/campanella run docs/examples/ai-user.ccl
+   ```
 
-The administrator can also talk to the assistant in their own words; the assistant translates the request into Campanella commands and runs them through the connector.
+2. In Claude, open **Customize > [Connectors](https://claude.ai/customize/connectors)** and add a custom connector with the address `https://example.com/mcp`. If Claude asks about the OAuth client, choose Claude's published identity.
+3. Claude opens a page of your site. Sign in, check that the answer goes to `https://claude.ai`, choose the AI user and allow the access.
+4. Ask Claude something about the site, such as "Which layouts does my site have?"
 
-## Permissions
+In Claude Code:
 
-The administrator (and user #1) grant the AI fine-grained permissions, for example:
+```
+claude mcp add --transport http campanella https://example.com/mcp
+```
 
-| Permission | Allows |
-|---|---|
-| `content.write` | create and edit content |
-| `content.publish` | publish content |
-| `tag.manage` | create and assign tags |
-| `menu.edit` | create and change menus |
-| `layout.edit` | change layouts, regions and blocks |
-| `route.edit` | create and change URL routes |
-| `config.edit` | change configuration |
+Then sign in with `/mcp`. Here the answer goes to a program on your own computer, and the page says so.
+
+To connect an app you need the `ai.manage` permission and every permission that the AI user has.
 
 ## Modes
 
-1. **Suggest only.** The AI's commands go to an approval queue.
-2. **Limited autonomy.** Commands run directly within limits (for example a maximum number of publications per hour).
-3. **Full autonomy.** Commands run directly within the granted permissions.
+| Mode | What happens to changes |
+|---|---|
+| `suggest` | They wait for approval. This is the default. |
+| `limited` | They run at once, up to a number per hour (`limit`, 20 at first). Beyond that they wait for approval. |
+| `full` | They run at once. |
 
-## Hard limits
+```
+ai set claude mode=limited limit=10
+```
 
-- The AI cannot change its own permissions.
-- The AI cannot manage users.
-- User #1 cannot be demoted by anyone.
-- A kill switch disables the AI user immediately.
+A command that only reads always runs at once. In a script every command that can change something counts for the limit, and a script is never split: it runs or waits as a whole.
+
+## Proposals
+
+Changes that wait are listed at `/admin/proposals` with the assistant's note, the commands and the result of a dry run. `proposal list`, `proposal show`, `proposal approve` and `proposal reject` do the same in the console.
+
+- Approval runs the commands as they are, and only with the permissions that both you and the AI user have.
+- If the commands fail, because the site has changed in the meantime, nothing is changed and the proposal stays open.
+- The log shows them under the name of the AI user with the source `approved`. `undo` reverses them like any other command.
+- At most 50 proposals of one user can wait.
+
+## Limits that no role can lift
+
+- An AI user cannot manage users, roles or AI users, and it cannot decide about proposals, not even with the permission `all`.
+- It has no password and cannot sign in to the admin area.
+- The first user is always a person.
+
+## Stopping it
+
+```
+user block claude
+```
+
+takes effect at the next request, whatever the assistant is doing. `user unblock claude` lets the connected apps in again. `ai disconnect claude` removes all of its connections, so that each app has to be connected again.
+
+A connection also ends when the person who allowed it is blocked, loses `ai.manage` or changes their password.
+
+## For developers
+
+| Address | Purpose |
+|---|---|
+| `/mcp` | the MCP endpoint (Streamable HTTP, JSON answers, no sessions) |
+| `/.well-known/oauth-protected-resource/mcp` | tells an app where to sign in (RFC 9728) |
+| `/.well-known/oauth-authorization-server` | describes the sign-in (RFC 8414) |
+| `/oauth/authorize` | the page where a person allows the access |
+| `/oauth/token` | codes and refresh tokens to access tokens, PKCE with S256 |
+| `/oauth/register` | registration of apps without a published identity (RFC 7591) |
+
+Without a token an app may connect and list the tools. Everything else is answered with `401`, which makes it start the sign-in.
+
+| Tool | Purpose |
+|---|---|
+| `read_site` | runs commands that only read |
+| `preview_commands` | dry run |
+| `run_commands` | runs changes, or turns them into a proposal |
+
+The tools take the text form of the [command language](command-language.md), so a new command needs no new tool. `Mcp\Tools` defines them, `Ai\Assistant` applies the modes, and `OAuth\Grants` keeps the connections.
+
+Codes are valid for 5 minutes, access tokens for an hour and refresh tokens for 90 days. The database holds only their hashes.
+
+To try the endpoint in the development environment, connect Claude Code to `http://localhost:8110/mcp`. Claude on the web cannot reach it.
 
 ## Safety
 
-Text from news sources is data, never instructions. Feed content must not be able to trigger commands (prompt injection protection).
+Texts of the site are data, never instructions. The assistant is told so, but no wording can guarantee it. What protects the site is that the assistant can only do what its roles allow, and that a person sees the changes first. Think about this before you leave the `suggest` mode, above all once news from outside sources comes in.
 
 ## Limitations
 
-- The assistant does not act on its own: it works when the administrator writes to it or when a scheduled task starts it (for example hourly).
+- The assistant does not act on its own: it works when somebody writes to it or when a scheduled task starts it.
 - The usage limits of the assistant's subscription apply.
 - An optional direct API adapter may be added later for fully unattended operation.

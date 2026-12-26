@@ -10,3 +10,6 @@
 .result .input::before { content: "> "; color: var(--bs-secondary-color); }
 .result .message { margin-bottom: .5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .result td { max-width: 40rem; overflow-wrap: break-word; }
+
+.proposal .message, .alert.message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.proposal .commands { max-height: 30rem; white-space: pre-wrap; overflow-wrap: anywhere; }

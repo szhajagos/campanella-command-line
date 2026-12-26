@@ -1,0 +1,31 @@
+{% extends 'admin/base.html.twig' %}
+{% block title %}Proposals{% endblock %}
+{% block body %}
+{% include 'admin/header.html.twig' %}
+<main class="container py-4">
+    <h1 class="h3 mb-3">Proposals</h1>
+    {% if message %}<p class="message alert alert-success" role="status">{{ message }}</p>{% endif %}
+    {% if error %}<p class="message alert alert-danger" role="alert">{{ error }}</p>{% endif %}
+    {% for proposal in proposals %}
+        <section class="proposal card mb-3">
+            <div class="card-body">
+                <h2 class="h5">Proposal {{ proposal.id }} <small class="text-body-secondary fw-normal">by {{ proposal.user }}, {{ proposal.createdAt }} UTC</small></h2>
+                {% if proposal.note %}<p class="message">{{ proposal.note }}</p>{% endif %}
+                <pre class="commands border rounded bg-body-tertiary p-2">{{ proposal.commands }}</pre>
+                {% if proposal.preview %}
+                    <p class="mb-1 small text-body-secondary">Result of the dry run:</p>
+                    <p class="message small">{{ proposal.preview }}</p>
+                {% endif %}
+                <form method="post" action="/admin/proposals" class="d-flex gap-2">
+                    <input type="hidden" name="form_token" value="{{ form_token }}">
+                    <input type="hidden" name="id" value="{{ proposal.id }}">
+                    <button class="btn btn-primary" name="approve" value="1">Approve and run</button>
+                    <button class="btn btn-outline-secondary" name="reject" value="1">Reject</button>
+                </form>
+            </div>
+        </section>
+    {% else %}
+        <p class="text-body-secondary">Nothing waits for approval.</p>
+    {% endfor %}
+</main>
+{% endblock %}

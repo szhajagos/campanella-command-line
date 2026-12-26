@@ -26,12 +26,23 @@ use Campanella\Access\UserRoleRemoveCommand;
 use Campanella\Access\Users;
 use Campanella\Access\UserShowCommand;
 use Campanella\Access\UserUnblockCommand;
+use Campanella\Ai\AiCreateCommand;
+use Campanella\Ai\AiDisconnectCommand;
+use Campanella\Ai\AiListCommand;
+use Campanella\Ai\AiSetCommand;
+use Campanella\Ai\Assistant;
+use Campanella\Ai\ProposalApproveCommand;
+use Campanella\Ai\ProposalListCommand;
+use Campanella\Ai\ProposalRejectCommand;
+use Campanella\Ai\Proposals;
+use Campanella\Ai\ProposalShowCommand;
 use Campanella\Command\CommandBus;
 use Campanella\Command\CommandLog;
 use Campanella\Command\HelpCommand;
 use Campanella\Command\LogCommand;
 use Campanella\Command\RedoCommand;
 use Campanella\Command\Registry;
+use Campanella\Command\Runner;
 use Campanella\Command\UndoCommand;
 use Campanella\Console\ExecCommand;
 use Campanella\Console\MigrateCommand;
@@ -61,6 +72,9 @@ use Campanella\Database\ConnectionFactory;
 use Campanella\Database\Migrations;
 use Campanella\Http\AdminController;
 use Campanella\Http\FrontController;
+use Campanella\Http\McpController;
+use Campanella\Http\OAuthController;
+use Campanella\Http\PrivatePages;
 use Campanella\Layout\BlockCreateCommand;
 use Campanella\Layout\BlockMoveCommand;
 use Campanella\Layout\BlockOptions;
@@ -87,6 +101,8 @@ use Campanella\Navigation\MenuListCommand;
 use Campanella\Navigation\MenuRemoveCommand;
 use Campanella\Navigation\Menus;
 use Campanella\Navigation\MenuShowCommand;
+use Campanella\OAuth\Clients;
+use Campanella\OAuth\Grants;
 use Campanella\Routing\RouteBindCommand;
 use Campanella\Routing\RouteCreateCommand;
 use Campanella\Routing\RouteListCommand;
@@ -103,6 +119,9 @@ use Campanella\View\Templates;
 use Doctrine\DBAL\Connection;
 use Doctrine\Migrations\Tools\Console\Command\GenerateCommand;
 use Symfony\Component\Console\Application;
+use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Wires the parts of the system together for the command line and the web.
@@ -125,8 +144,14 @@ final readonly class Kernel
     private Users $users;
     private Passwords $passwords;
     private Sessions $sessions;
+    private Proposals $proposals;
+    private Clients $clients;
+    private Grants $grants;
 
-    public function __construct(string $projectRoot, ?Configuration $configuration = null)
+    /**
+     * @param HttpClientInterface|null $http for the addresses that apps name; must not reach the internal network
+     */
+    public function __construct(string $projectRoot, ?Configuration $configuration = null, ?HttpClientInterface $http = null)
     {
         $this->configuration = $configuration ?? Configuration::load($projectRoot);
         $this->connection = ConnectionFactory::create($this->configuration);
@@ -144,6 +169,9 @@ final readonly class Kernel
         $this->users = new Users($this->connection, $this->roles);
         $this->passwords = new Passwords($this->connection);
         $this->sessions = new Sessions($this->connection, $this->users);
+        $this->proposals = new Proposals($this->connection);
+        $this->clients = new Clients($this->connection, $http ?? new NoPrivateNetworkHttpClient(HttpClient::create()));
+        $this->grants = new Grants($this->connection, $this->users);
     }
 
     public function console(): Application
@@ -173,6 +201,10 @@ final readonly class Kernel
 
     public function frontController(): FrontController
     {
+        $insecureAllowed = $this->configuration->environment === 'dev';
+        $pages = new PrivatePages($this->sessions, $this->settings, $this->templates, $insecureAllowed);
+        $runner = new Runner($this->commands(), $this->commandBus());
+
         return new FrontController(
             $this->routes,
             $this->layouts,
@@ -183,16 +215,22 @@ final readonly class Kernel
             $this->settings,
             $this->templates,
             $this->status,
-            new AdminController(
-                $this->commands(),
-                $this->commandBus(),
-                new SignIn($this->connection, $this->users, $this->passwords),
-                $this->passwords,
-                $this->sessions,
-                $this->settings,
-                $this->templates,
-                insecureAllowed: $this->configuration->environment === 'dev',
-            ),
+            [
+                new AdminController(
+                    $pages,
+                    $runner,
+                    new SignIn($this->connection, $this->users, $this->passwords),
+                    $this->passwords,
+                    $this->sessions,
+                    $this->proposals,
+                ),
+                new OAuthController($pages, $this->clients, $this->grants, $this->users),
+                new McpController(
+                    new Assistant($this->connection, $runner, new CommandLog($this->connection), $this->proposals),
+                    $this->grants,
+                    $insecureAllowed,
+                ),
+            ],
             $this->configuration->debug,
         );
     }
@@ -275,6 +313,14 @@ final readonly class Kernel
             new RoleGrantCommand($this->roles, $permissions),
             new RoleRevokeCommand($this->roles),
             new PermissionListCommand($permissions),
+            new AiListCommand($this->users, $log, $this->grants),
+            new AiCreateCommand($this->users),
+            new AiSetCommand($this->users),
+            new AiDisconnectCommand($this->users, $this->grants),
+            new ProposalListCommand($this->proposals),
+            new ProposalShowCommand($this->proposals),
+            new ProposalApproveCommand($this->proposals, $this->users, new Runner($registry, $this->commandBus())),
+            new ProposalRejectCommand($this->proposals),
         );
 
         return $registry;

@@ -8,9 +8,12 @@
         "ext-pdo_mysql": "*",
         "doctrine/dbal": "^4",
         "doctrine/migrations": "^3",
+        "mcp/sdk": "^0.10",
+        "nyholm/psr7": "^1.8",
         "symfony/console": "^7.4",
         "symfony/dotenv": "^7.4",
         "symfony/html-sanitizer": "^7.4",
+        "symfony/http-client": "^7.4",
         "symfony/http-foundation": "^7.4",
         "symfony/string": "^7.4 || ^8.0",
         "twig/twig": "^3"
@@ -32,6 +35,9 @@
         "platform": {
             "php": "8.4.1",
             "ext-pdo_mysql": "8.4.1"
+        },
+        "allow-plugins": {
+            "php-http/discovery": false
         },
         "sort-packages": true
     },

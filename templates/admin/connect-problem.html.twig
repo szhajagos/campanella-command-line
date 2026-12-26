@@ -1,0 +1,9 @@
+{% extends 'admin/base.html.twig' %}
+{% block title %}Connect an app{% endblock %}
+{% block body %}
+<main class="narrow container py-5">
+    <h1 class="h3 mb-4">The app cannot be connected</h1>
+    <p class="alert alert-danger" role="alert">{{ error }}</p>
+    <a href="/admin">Go to the console</a>
+</main>
+{% endblock %}

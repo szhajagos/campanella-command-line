@@ -27,6 +27,9 @@ final readonly class Passwords
      */
     public function set(User $user, #[\SensitiveParameter] string $password): void
     {
+        if ($user->aiMode !== null) {
+            throw new CommandError(\sprintf('"%s" is an AI user and has no password. A person connects it, see: help ai.create', $user->name));
+        }
         if (preg_match('/^[^\p{C}]+$/Du', $password) !== 1 || mb_strlen($password) < self::MINIMUM_LENGTH) {
             throw new CommandError(\sprintf('The password must be at least %d characters long, without control characters.', self::MINIMUM_LENGTH));
         }

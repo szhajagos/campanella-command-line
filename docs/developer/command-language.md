@@ -78,6 +78,12 @@ The block command in JSON form:
 | `user <user> add-role <role>`, `user <user> remove-role <role>` | give a role to a user, or take it back | `user.manage` |
 | `role create <role>`, `role remove <role>` | create a role, or remove one that no user has | `role.manage` |
 | `role <role> grant <permission>`, `role <role> revoke <permission>` | add a permission to a role, or take it away | `role.manage` |
+| `ai list` | list the AI users with their modes and connected apps | `user.read` |
+| `ai create <user> [mode=<suggest, limited or full>] [limit=<1-1000>]` | create a user for an AI assistant | `ai.manage` |
+| `ai set <user> [mode=<…>] [limit=<1-1000>]` | change how freely it acts; the limit is the number of changes per hour in the `limited` mode | `ai.manage` |
+| `ai disconnect <user>` | disconnect every app that acts as this user | `ai.manage` |
+| `proposal list [limit=<1-200>]`, `proposal show <id>` | list the proposals of the AI users, or show one | `proposal.read`, which every AI user has |
+| `proposal approve <id>`, `proposal reject <id> [reason=<text>]` | run the commands of a proposal, or close it | `proposal.decide`; to approve also those of the commands |
 | `log [limit=<integer>]` | list the latest commands | `log.read` |
 | `undo [<id>]` | reverse the last command, or the one with this log id; a script as a whole | `log.undo` and that of the original command |
 | `redo [<id>]` | repeat the last undone command, or the one with this log id; a script as a whole | `log.undo` and that of the original command |
@@ -150,6 +156,15 @@ user anna add-role author
 
 [roles.ccl](../examples/roles.ccl) creates three usual roles. See [ADR 0008](adr/0008-users-and-permissions.md) for the reasons.
 
+## AI users
+
+```
+ai create claude mode=suggest
+user claude add-role assistant
+```
+
+An AI user gets its rights from roles, like everybody else, but it can never manage users, roles or AI users. Its mode decides whether its changes run at once or wait for approval. [ai-user.ccl](../examples/ai-user.ccl) creates one with a role; [AI user](ai-user.md) describes how to connect Claude to it.
+
 ## Batch scripts
 
 Commands can be collected in script files, usually with the extension `.ccl` (Campanella Command Language):
@@ -177,7 +192,7 @@ bin/campanella run setup.ccl
 
 - `bin/campanella` on the server
 - the web console at `/admin`: one line runs as a command, several lines as a script, and there is a button for a dry run
-- the MCP server for the AI user (planned)
+- the MCP server at `/mcp` for [AI users](ai-user.md), with the text form of commands and scripts
 
 ## Help
 

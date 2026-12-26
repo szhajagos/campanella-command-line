@@ -97,6 +97,22 @@ This sends harmless requests to the live site and checks that `.env`, `.git`, th
 
 An "Internal Server Error" on every page usually means that the hosting does not allow a line in `.htaccess`. The error log of the hosting names the line.
 
+## 5. Connect Claude
+
+Check first that the server can make outgoing HTTPS connections, because the site reads from there who Claude is. This must print a `200`:
+
+```
+curl -s -o /dev/null -w '%{http_code}\n' https://claude.ai/oauth/mcp-oauth-client-metadata
+```
+
+Then follow [Connecting Claude](ai-user.md#connecting-claude). If Claude cannot connect:
+
+- `https://example.com/.well-known/oauth-protected-resource/mcp` must show a short JSON text with the exact address of your site.
+- A firewall or bot protection of the hosting may block requests from Anthropic; ask the provider about it.
+- The error log of the hosting holds the details of internal errors.
+
+To stop the AI user at once: `php bin/campanella exec user block claude`.
+
 ## Updating
 
 Save the database first, to a folder outside the web root. The command asks for the password:

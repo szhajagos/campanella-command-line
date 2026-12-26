@@ -9,6 +9,7 @@
 - [AI user and MCP integration](developer/ai-user.md)
 - [Example script: a small news portal](examples/news-portal.ccl)
 - [Example script: roles](examples/roles.ccl)
+- [Example script: an AI user](examples/ai-user.ccl)
 - [Architecture decision records](developer/adr/)
   - [0001 Everything is a command](developer/adr/0001-everything-is-a-command.md)
   - [0002 AI integration through an MCP server](developer/adr/0002-ai-via-mcp-server.md)
@@ -18,6 +19,7 @@
   - [0006 Bootstrap for the look of the pages](developer/adr/0006-bootstrap.md)
   - [0007 Articles, revisions and content queries](developer/adr/0007-articles-and-content-queries.md)
   - [0008 Users, permissions and the web console](developer/adr/0008-users-and-permissions.md)
+  - [0009 AI users, proposals and their sign-in](developer/adr/0009-ai-users-and-sign-in.md)
 
 ## Guide
 

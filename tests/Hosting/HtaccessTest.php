@@ -42,6 +42,18 @@ final class HtaccessTest extends TestCase
         self::assertStringContainsString('type="password"', $body);
     }
 
+    public function testAppsFindTheSignIn(): void
+    {
+        self::assertSame(405, $this->get('/mcp')[0]);
+        self::assertSame(400, $this->get('/mcp', ['Content-Type: application/json'], '{')[0]);
+        self::assertSame(401, $this->get('/mcp', ['Content-Type: application/json'], '{"jsonrpc":"2.0","id":1,"method":"tools/call"}')[0]);
+        foreach (['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp', '/.well-known/oauth-authorization-server'] as $path) {
+            [$status, $body] = $this->get($path);
+            self::assertSame(200, $status);
+            self::assertJson($body);
+        }
+    }
+
     #[DataProvider('frontControllerPaths')]
     public function testUnknownAddressesReachTheFrontController(string $path): void
     {
@@ -53,7 +65,7 @@ final class HtaccessTest extends TestCase
      */
     public static function frontControllerPaths(): iterable
     {
-        foreach (['/_missing/example', '/mcp', '/.well-known/oauth-authorization-server'] as $path) {
+        foreach (['/_missing/example', '/.well-known/missing', '/oauth/missing'] as $path) {
             yield $path => [$path];
         }
     }
@@ -86,13 +98,16 @@ final class HtaccessTest extends TestCase
 
     /**
      * @param list<string> $headers
+     * @param string|null  $body    null for GET
      *
      * @return array{int, string}
      */
-    private function get(string $path, array $headers = []): array
+    private function get(string $path, array $headers = [], ?string $body = null): array
     {
         $base = getenv('HOSTING_URL') ?: 'http://localhost';
         $context = stream_context_create(['http' => [
+            'method' => $body === null ? 'GET' : 'POST',
+            'content' => (string) $body,
             'header' => $headers,
             'ignore_errors' => true,
             'follow_location' => 0,

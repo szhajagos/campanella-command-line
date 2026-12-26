@@ -81,6 +81,21 @@ final readonly class CommandLog
     }
 
     /**
+     * What an AI user changed without asking. Approved proposals have another source and do not count.
+     */
+    public function changesInLastHour(int $userId): int
+    {
+        /** @var int $count */
+        $count = $this->connection->fetchOne(
+            "SELECT COUNT(*) FROM command_log
+             WHERE user_id = ? AND source = ? AND status = 'succeeded' AND executed_at > UTC_TIMESTAMP(6) - INTERVAL 1 HOUR",
+            [$userId, Actor::MCP],
+        );
+
+        return $count;
+    }
+
+    /**
      * Finds and locks what to undo: the given entry, or the last that is still in effect.
      * If it belongs to a script, the whole script.
      *
