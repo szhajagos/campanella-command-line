@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Campanella\Content;
 
 use Campanella\Command\CommandError;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -52,13 +53,32 @@ final readonly class Tags
      */
     public function ofArticle(int $articleId): array
     {
-        /** @var list<array{slug: string, name: string}> $rows */
+        return $this->ofArticles([$articleId])[$articleId] ?? [];
+    }
+
+    /**
+     * @param list<int> $articleIds
+     *
+     * @return array<int, list<Tag>> by article, without those that have none
+     */
+    public function ofArticles(array $articleIds): array
+    {
+        if ($articleIds === []) {
+            return [];
+        }
+        /** @var list<array{article_id: int, slug: string, name: string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT t.slug, t.name FROM tag t JOIN article_tag a ON a.tag = t.slug WHERE a.article_id = ? ORDER BY t.name, t.slug',
-            [$articleId],
+            'SELECT a.article_id, t.slug, t.name FROM tag t JOIN article_tag a ON a.tag = t.slug WHERE a.article_id IN (?) ORDER BY t.name, t.slug',
+            [$articleIds],
+            [ArrayParameterType::INTEGER],
         );
 
-        return array_map(static fn(array $row): Tag => new Tag($row['slug'], $row['name']), $rows);
+        $tags = [];
+        foreach ($rows as $row) {
+            $tags[$row['article_id']][] = new Tag($row['slug'], $row['name']);
+        }
+
+        return $tags;
     }
 
     /**

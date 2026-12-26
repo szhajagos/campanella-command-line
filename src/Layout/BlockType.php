@@ -18,6 +18,9 @@ enum BlockType: string
     /** A menu, chosen by its name. */
     case Menu = 'menu';
 
+    /** A chart, chosen by its name. */
+    case Chart = 'chart';
+
     /** The place of what the address itself shows, see "route bind". */
     case Content = 'content';
 }

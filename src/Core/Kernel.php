@@ -36,6 +36,12 @@ use Campanella\Ai\ProposalListCommand;
 use Campanella\Ai\ProposalRejectCommand;
 use Campanella\Ai\Proposals;
 use Campanella\Ai\ProposalShowCommand;
+use Campanella\Chart\ChartCreateCommand;
+use Campanella\Chart\ChartListCommand;
+use Campanella\Chart\ChartRemoveCommand;
+use Campanella\Chart\Charts;
+use Campanella\Chart\ChartSetCommand;
+use Campanella\Chart\ChartShowCommand;
 use Campanella\Command\CommandBus;
 use Campanella\Command\CommandLog;
 use Campanella\Command\HelpCommand;
@@ -159,6 +165,7 @@ final readonly class Kernel
     private Layouts $layouts;
     private Routes $routes;
     private Tags $tags;
+    private Charts $charts;
     private Articles $articles;
     private Menus $menus;
     private ContentAddresses $addresses;
@@ -190,7 +197,8 @@ final readonly class Kernel
         $this->layouts = new Layouts($this->connection);
         $this->routes = new Routes($this->connection);
         $this->tags = new Tags($this->connection);
-        $this->articles = new Articles($this->connection, $this->tags);
+        $this->charts = new Charts($this->connection);
+        $this->articles = new Articles($this->connection, $this->tags, $this->charts);
         $this->menus = new Menus($this->connection);
         $this->addresses = new ContentAddresses($this->routes);
         $this->templates = new Templates($projectRoot . '/templates');
@@ -248,6 +256,7 @@ final readonly class Kernel
             $this->layouts,
             $this->articles,
             $this->tags,
+            $this->charts,
             $this->menus,
             $this->addresses,
             $this->settings,
@@ -282,7 +291,7 @@ final readonly class Kernel
     {
         $log = new CommandLog($this->connection);
         $routeOptions = new RouteOptions($this->layouts, $this->templates);
-        $blockOptions = new BlockOptions($this->tags, $this->menus);
+        $blockOptions = new BlockOptions($this->tags, $this->menus, $this->charts);
         $origins = new Origins($this->reports);
         $registry = new Registry();
         $permissions = new Permissions($registry);
@@ -318,8 +327,8 @@ final readonly class Kernel
             new ArticleListCommand($this->articles),
             new ArticleShowCommand($this->articles, $this->tags),
             new ArticleRevisionsCommand($this->articles),
-            new ArticleCreateCommand($this->articles, $origins),
-            new ArticleSetCommand($this->articles, $origins),
+            new ArticleCreateCommand($this->articles, $origins, $this->charts),
+            new ArticleSetCommand($this->articles, $origins, $this->charts),
             new ArticleRestoreCommand($this->articles),
             new ArticlePublishCommand($this->articles, $this->addresses),
             new ArticleUnpublishCommand($this->articles),
@@ -327,6 +336,11 @@ final readonly class Kernel
             new ArticleTagCommand($this->articles, $this->tags),
             new ArticleUntagCommand($this->articles, $this->tags),
             new ArticleRemoveCommand($this->articles, $this->tags),
+            new ChartListCommand($this->charts),
+            new ChartShowCommand($this->charts),
+            new ChartCreateCommand(),
+            new ChartSetCommand($this->charts),
+            new ChartRemoveCommand($this->charts),
             new TagListCommand($this->tags),
             new TagCreateCommand($this->tags),
             new TagRenameCommand($this->tags),

@@ -1,0 +1,74 @@
+{# compact: as the picture of an article in a list #}
+{% set language = settings['site.language'] %}
+<figure class="chart chart-{{ chart.type.value }}">
+    <figcaption>
+        <strong class="chart-title">{{ chart.title }}</strong>
+        {% if chart.subtitle %}<span class="chart-subtitle">{{ chart.subtitle }}</span>{% endif %}
+    </figcaption>
+    {% if chart.type.value == 'line' %}
+        {# Text in a drawing shrinks with it, so narrow places get a drawing of their own. #}
+        {% for size in [{name: 'wide', width: 640, height: 300}, {name: 'narrow', width: 340, height: 230}] %}
+            {% set plot = line_plot(chart, size.width, size.height, language) %}
+            <svg class="chart-{{ size.name }}" viewBox="0 0 {{ size.width }} {{ size.height }}" role="img" aria-label="{{ chart.title }}">
+                {% for line in plot.lines %}
+                    <path class="chart-grid" d="M{{ plot.left }} {{ line.y }}H{{ plot.right }}"/>
+                    <text x="{{ plot.left - 8 }}" y="{{ line.y + 5 }}" text-anchor="end">{{ line.text }}</text>
+                {% endfor %}
+                {% for border in plot.borders %}<path class="chart-border" d="M{{ border }} 24V{{ plot.bottom }}"/>{% endfor %}
+                {% for period in plot.periods %}<text x="{{ period.x }}" y="{{ size.height - 8 }}" text-anchor="middle">{{ period.text }}</text>{% endfor %}
+                {% if plot.fromZero %}<path class="chart-area" d="{{ plot.area }}"/>{% endif %}
+                <path class="chart-curve" d="{{ plot.path }}"/>
+                {% for mark in plot.marks %}
+                    <circle class="chart-mark" cx="{{ mark.x }}" cy="{{ mark.y }}" r="5"/>
+                    <text class="chart-value" x="{{ mark.textX }}" y="{{ mark.textY }}" text-anchor="{{ mark.anchor }}">{{ mark.text }}</text>
+                    {% if mark.note %}<text x="{{ mark.textX }}" y="{{ mark.textY + 17 }}">{{ mark.note }}</text>{% endif %}
+                {% endfor %}
+                {# Shown by the browser when the mouse rests on a point. #}
+                {% for point in plot.points %}<circle class="chart-hit" cx="{{ point.x }}" cy="{{ point.y }}" r="9"><title>{{ point.name }}</title></circle>{% endfor %}
+            </svg>
+        {% endfor %}
+        {% if not compact %}
+            <details>
+                <summary>{{ 'chart.data'|in_language(language) }}</summary>
+                <table>
+                    {% for point in chart.points %}<tr><th scope="row">{{ point.date|chart_date(language) }}</th><td>{{ point|amount(chart.unit, language) }}</td></tr>{% endfor %}
+                </table>
+            </details>
+        {% endif %}
+    {% elseif chart.type.value == 'bar' %}
+        {% set maximum = chart.maximum %}
+        <dl>
+            {% for point in chart.points %}
+                {# The number stands after the bar and needs some room. #}
+                {% set width = maximum > 0 ? (point.value / maximum * 74)|round(2) : 0 %}
+                <dt>{{ point.label }}</dt>
+                <dd{{ chart.highlight and chart.highlight != point.label ? ' class="chart-other"'|raw }}>
+                    <svg width="100%" height="22" aria-hidden="true"><rect width="{{ width }}%" height="18" y="2" rx="3"/></svg>
+                    <svg class="chart-amount" width="100%" height="22"><text x="{{ width }}%" dx="8" y="16">{{ point|amount(chart.unit, language) }}</text></svg>
+                </dd>
+            {% endfor %}
+        </dl>
+    {% elseif chart.type.value == 'dots' %}
+        {% set total = chart.points|reduce((sum, point) => sum + point.value, 0) %}
+        {% set in_row = total > 60 ? 20 : 14 %}
+        {% set place = 0 %}
+        <svg viewBox="0 0 {{ in_row * 20 }} {{ ((total / in_row)|round(0, 'ceil')) * 20 }}" aria-hidden="true">
+            {% for point in chart.points %}{% if point.value > 0 %}{% for dot in 1..point.value %}
+                <circle class="chart-part-{{ loop.parent.loop.index }}" cx="{{ place % in_row * 20 + 9 }}" cy="{{ (place // in_row) * 20 + 10 }}" r="7"/>
+                {%- set place = place + 1 -%}
+            {% endfor %}{% endif %}{% endfor %}
+        </svg>
+        <ul>
+            {% for point in chart.points %}<li><svg width="12" height="12" aria-hidden="true"><circle class="chart-part-{{ loop.index }}" cx="6" cy="6" r="6"/></svg> {{ point.label }}: <strong>{{ point|amount('', language) }}</strong></li>{% endfor %}
+        </ul>
+    {% elseif chart.type.value == 'timeline' %}
+        <ol>
+            {% for point in chart.points %}<li><strong>{{ point.date|chart_date(language) }}</strong> <span>{{ point.text }}</span></li>{% endfor %}
+        </ol>
+    {% else %}
+        <dl>
+            {% for point in chart.points %}<div><dt>{{ point.label }}</dt><dd>{{ point.text }}</dd></div>{% endfor %}
+        </dl>
+    {% endif %}
+    <p class="chart-source">{{ 'sources.one'|in_language(language) }}: {% if chart.link %}<a href="{{ chart.link }}" rel="noopener">{{ chart.source }}</a>{% else %}{{ chart.source }}{% endif %}</p>
+</figure>

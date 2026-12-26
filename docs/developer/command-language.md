@@ -47,8 +47,9 @@ The block command in JSON form:
 | `block create region=<name> type=<text or html> content=<text> [layout=<name>] [column=<number>]` | add a block | `layout.edit` |
 | `block create region=<name> type=list show=latest-news [tag=<slug>] [limit=<1-100>] …` | add a list of articles | `layout.edit` |
 | `block create region=<name> type=menu menu=<name> …` | add a menu | `layout.edit` |
+| `block create region=<name> type=chart chart=<name> …` | add a [chart](charts.md) | `layout.edit` |
 | `block create region=<name> type=content …` | mark the place of what the address shows | `layout.edit` |
-| `block set <id> content=<text>`, `block set <id> show=latest-news [tag=<slug>] [limit=<1-100>]`, `block set <id> menu=<name>`, `block remove <id>` | change or remove a block | `layout.edit` |
+| `block set <id> content=<text>`, `block set <id> show=latest-news [tag=<slug>] [limit=<1-100>]`, `block set <id> menu=<name>`, `block set <id> chart=<name>`, `block remove <id>` | change or remove a block | `layout.edit` |
 | `block move <id> [region=<name>] [column=<number>] [position=<number>]` | move a block within its layout | `layout.edit` |
 | `route list` | list the addresses | `route.read` |
 | `route create <path> layout=<name> [template=<name>] [title=<text>]` | create an address | `route.edit` |
@@ -57,8 +58,8 @@ The block command in JSON form:
 | `route unbind <path>` | leave only the layout at an address | `route.edit` |
 | `route remove <path>` | remove an address | `route.edit` |
 | `article list [limit=<1-200>]`, `article show <slug> [revision=<number>]`, `article revisions <slug>` | list the articles, read one, or list its revisions | `content.read` |
-| `article create [<slug>] title=<text> [lead=<text>] [body=<text>] [format=<text or html>] [sources=<numbers and addresses>] [ai=<none, assisted or generated>]` | create a draft; without a slug it is made from the title | `content.write` |
-| `article set <slug> [title=<text>] [lead=<text>] [body=<text>] [format=<text or html>] [sources=<numbers and addresses>] [ai=<none, assisted or generated>]` | add a revision with these changes | `content.write` |
+| `article create [<slug>] title=<text> [lead=<text>] [body=<text>] [format=<text or html>] [sources=<numbers and addresses>] [charts=<names>] [ai=<none, assisted or generated>]` | create a draft; without a slug it is made from the title | `content.write` |
+| `article set <slug> [title=<text>] [lead=<text>] [body=<text>] [format=<text or html>] [sources=<numbers and addresses>] [charts=<names>] [ai=<none, assisted or generated>]` | add a revision with these changes | `content.write` |
 | `article restore <slug> <revision>` | bring back an earlier revision as the newest one | `content.write` |
 | `article remove <slug>` | remove a draft with all its revisions | `content.write` |
 | `article publish <slug> [revision=<number>]` | show the newest revision, or the given one, to visitors | `content.publish` |
@@ -67,6 +68,10 @@ The block command in JSON form:
 | `tag list` | list the tags | `content.read` |
 | `tag create <name> [slug=<text>]`, `tag rename <slug> <name>`, `tag remove <slug>` | create, rename or remove a tag | `tag.manage` |
 | `article tag <article> <tag>`, `article untag <article> <tag>` | put a tag on an article, or take it off | `tag.manage` |
+| `chart list`, `chart show <name>` | list the [charts](charts.md), or show the data of one | `content.read` |
+| `chart create <name> type=<line, bar, dots, timeline or figures> title=<text> data=<text> source=<text> [subtitle=<text>] [unit=<text>] [highlight=<text>]` | create a chart | `content.write` |
+| `chart set <name> [title=<text>] [data=<text>] …` | change a chart; visitors see it at once | `content.publish` |
+| `chart remove <name>` | remove a chart that nothing shows | `content.write` |
 | `source list`, `source show <name>` | list the news sources, or show one | `source.read` |
 | `source create <name> type=<feed, json, mail or webhook> [address=<text>] [title=<text>] [minutes=<10-1440>] [header=<text>] [fields=<text>]` | add a [news source](news-sources.md) | `source.manage` |
 | `source set <name> [address=<text>] [title=<text>] [minutes=<10-1440>] [header=<text>] [fields=<text>]` | change one | `source.manage` |
@@ -120,7 +125,7 @@ route create / layout=home title="Front page"
 ```
 
 - Regions are below each other. To put things side by side, add columns; widths are twelfths, and columns that do not fit continue in the next row. On phones all columns are below each other.
-- `header`, `main` and `footer` become the matching HTML elements.
+- `header`, `main` and `footer` become the matching HTML elements. `header` and `footer` have a coloured band from edge to edge, and so has a region named `highlight`. The first line of a `header` block is the name of the site; a menu there gets its own row.
 - A layout, region or column can only be removed when nothing belongs to it any more.
 - HTML blocks may contain formatting, links and images. Scripts, frames and similar parts are removed when the page is shown.
 - `/news/{slug}` accepts any value in the place of `{slug}`. A fixed address, such as `/news/today`, wins over a variable one.

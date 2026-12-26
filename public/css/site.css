@@ -1,15 +1,172 @@
-/* Our own rules on top of Bootstrap. Prefer Bootstrap classes in the templates. */
-.region-header { border-bottom: var(--bs-border-width) solid var(--bs-border-color); }
-.region-footer { border-top: var(--bs-border-width) solid var(--bs-border-color); }
+/* The look of the public pages, on top of Bootstrap. The colours stand together below. */
+@font-face { font-family: "Libre Franklin"; src: url(/fonts/libre-franklin-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+100-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+@font-face { font-family: "Libre Franklin"; src: url(/fonts/libre-franklin-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0-FF, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: "Source Serif 4"; src: url(/fonts/source-serif-4-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+100-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+@font-face { font-family: "Source Serif 4"; src: url(/fonts/source-serif-4-latin-wght-normal.woff2) format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0-FF, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2212; }
 
-/* The content of blocks comes from editors and has no Bootstrap classes. */
+body {
+    --brand: #8c1230;
+    --footer: #26161b;
+    --data: #1c6fb8;
+    --data-2: #c4501b;
+    --ink: #1a1a1d;
+    --ink-2: #3a3b41;
+    --ink-3: #5e6068;
+    --rule: #dcdde1;
+    --wash: #f4f1ee;
+    --rest: #c3c6cc;
+    --serif: "Source Serif 4", Georgia, serif;
+    --bs-link-color-rgb: 28, 111, 184;
+    --bs-link-hover-color-rgb: 20, 82, 138;
+    overflow-x: clip;
+    color: var(--ink);
+    font-family: "Libre Franklin", system-ui, sans-serif;
+    font-size: 1.0625rem;
+}
+
+h1, h2, h3, h4 { font-family: var(--serif); font-weight: 700; line-height: 1.15; letter-spacing: -.01em; text-wrap: balance; }
+h1 { font-size: clamp(1.9rem, 1.3rem + 2.2vw, 2.65rem); }
+.container { max-width: 1240px; --bs-gutter-x: 3rem; }
+.region { padding-block: 1.75rem; }
+
+/* The frame: regions named header, highlight and footer reach the edges of the window. */
+.region-header { padding-block: 0; background: var(--brand); color: #fff; }
+.region-header .block-html, .region-header .block-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1.1rem; padding-block: 1.05rem .95rem; }
+.region-header p { margin: 0; font-size: .95rem; }
+.region-header a { color: inherit; text-decoration: none; }
+.region-header :is(h1, p:first-child) { font: 700 clamp(1.5rem, 1.2rem + 1vw, 2rem)/1.1 var(--serif); letter-spacing: -.015em; }
+.region-header .block + .block { margin-top: 0; }
+.region-header .block-menu { margin-inline: calc(50% - 50vw); padding-inline: calc(50vw - 50%); background: #fff; color: var(--ink); }
+.region-highlight { background: var(--wash); }
+.region-footer { background: var(--footer); color: #eae2e3; font-size: .9rem; }
+.region-footer a { color: inherit; }
+
+/* One row that can be moved sideways, so many items do not push the content down. */
+.block-menu { border-bottom: 1px solid var(--rule); }
+.block-menu .nav { --bs-nav-underline-gap: 1.35rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.block-menu .nav-link { padding: .8rem 0 .6rem; border-bottom: 3px solid transparent; color: var(--ink); font-size: .9rem; font-weight: 550; white-space: nowrap; }
+.block-menu .nav-link:hover { border-color: var(--rule); }
+.block-menu .nav-link.active { border-color: var(--brand); color: var(--ink); font-weight: 550; }
+
+/* The content of blocks comes from editors and has no classes. */
 .block { overflow-wrap: break-word; }
 .block + .block { margin-top: 1.5rem; }
 .block + .row { margin-top: 0; }
 .block > :last-child { margin-bottom: 0; }
-.news-item + .news-item { margin-top: 1.25rem; }
-.article { overflow-wrap: break-word; }
-.article > :last-child { margin-bottom: 0; }
-.ai-label { padding: .5rem .75rem; border: var(--bs-border-width) solid var(--bs-border-color); border-radius: var(--bs-border-radius); background: var(--bs-tertiary-bg); }
-.origins { margin-top: 1.5rem; }
 .block img { max-width: 100%; height: auto; }
+[class*="col-"] > .block-html h2 { margin: 0; padding-bottom: .6rem; border-bottom: 1px solid var(--ink); font: 700 1.05rem/1.3 "Libre Franklin", system-ui, sans-serif; letter-spacing: 0; }
+[class*="col-"] > .block-html + .block-list { margin-top: 0; }
+
+.meta { margin: .75rem 0 0; color: var(--ink-3); font-size: .875rem; }
+.meta abbr { text-decoration: none; }
+.meta time + :is(abbr, span)::before { content: "· "; }
+.topic-title { margin: 0 0 1.5rem; padding-bottom: .6rem; border-bottom: 3px solid var(--brand); font: 700 1.35rem/1.3 "Libre Franklin", system-ui, sans-serif; letter-spacing: 0; }
+.topics { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: 0 0 .5rem; padding: 0; list-style: none; color: var(--brand); font-size: .9rem; font-weight: 650; }
+.topics a { color: inherit; text-decoration: none; }
+.topics a:hover { text-decoration: underline; }
+
+/* A list of news: the first one is large, the others stand beside each other where there is room. */
+.block-content { container-type: inline-size; }
+.news { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2.75rem 2.25rem; }
+.news > .meta { grid-column: 1 / -1; margin: 0; }
+.news-item { display: flex; flex-direction: column; grid-column: 1 / -1; min-width: 0; }
+.news-item h2 { margin: 0; font-size: 1.4rem; }
+.news-item h2 a { color: inherit; text-decoration: none; }
+.news-item h2 a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.news-lead { margin: .6rem 0 0; color: var(--ink-2); font-size: 1rem; }
+.news-item:not(:first-child) { padding-top: .9rem; border-top: 1px solid var(--ink); }
+.news-item .chart { margin: 0 0 1.25rem; }
+.news-item:first-child h2 { font-size: clamp(1.8rem, 1.3rem + 2vw, 2.6rem); line-height: 1.12; }
+.news-item:first-child .news-lead { margin-top: 1rem; font-size: 1.12rem; }
+.news-item:first-child .chart { order: 1; margin: 1.6rem 0 0; }
+@container (min-width: 600px) {
+    .news-item:not(:first-child) { grid-column: span 3; }
+}
+@container (min-width: 600px) and (max-width: 899.98px) {
+    .news-item:nth-child(2n):last-child { grid-column: 1 / -1; }
+}
+@container (min-width: 900px) {
+    .news-item:first-child.has-chart { display: grid; grid-template-columns: 5fr 6fr; gap: 3.25rem; align-items: center; padding-bottom: .5rem; }
+    .news-item:first-child .chart { margin: 0; }
+    .news-item:not(:first-child) { grid-column: span 2; }
+    /* Two that are left over share the last row. */
+    .news-item:nth-child(3n + 2):nth-last-child(2), .news-item:nth-child(3n + 2):nth-last-child(2) ~ .news-item { grid-column: span 3; }
+    .news-item:nth-child(3n + 2):last-child { grid-column: 1 / -1; }
+}
+.news-titles .news-item { padding: .85rem 0; border-top: 0; border-bottom: 1px solid var(--rule); }
+.news-titles .news-item h2, .news-titles .news-item:first-child h2 { font-size: 1.08rem; font-weight: 650; line-height: 1.3; }
+.news-titles .meta { margin-top: .35rem; font-size: .82rem; }
+
+.article { max-width: 45rem; overflow-wrap: break-word; }
+.article .lead { margin: 1.1rem 0 0; color: var(--ink-2); font: 400 1.3rem/1.45 var(--serif); }
+.article-text { margin-top: 1.9rem; font: 400 1.15rem/1.62 var(--serif); }
+.article-text > ul { padding: 0; list-style: none; }
+.article-text li { margin-bottom: 1.1rem; }
+.article-text li > strong:first-child { font-family: "Libre Franklin", system-ui, sans-serif; font-size: .93em; }
+.article-text :is(h2, h3) { margin: 1.8rem 0 .6rem; font-size: 1.4rem; }
+.origins { margin-top: 2.25rem; padding-top: 1rem; border-top: 1px solid var(--ink); font-size: .92rem; }
+.chart + .origins { margin-top: .25rem; border-top: 0; }
+.origins h2 { font: 700 1rem/1.3 "Libre Franklin", system-ui, sans-serif; letter-spacing: 0; }
+.origins ul { margin: 0; padding: 0; list-style: none; }
+.origins li { padding: .3rem 0; }
+
+/* Charts are drawn on the server; the page has no scripts. */
+.chart { margin: 0; container-type: inline-size; color: var(--ink-3); font-size: .9rem; }
+.article > .chart { margin-top: 1.9rem; padding: 1.2rem 0 1rem; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.chart figcaption { margin-bottom: .75rem; line-height: 1.35; }
+.chart-title { display: block; color: var(--ink); font-size: 1.12rem; font-weight: 700; }
+.chart-subtitle { display: block; margin-top: .1rem; }
+.news-item:not(:first-child) .chart-title { font-size: .95rem; }
+.chart > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: currentColor; font-size: 14px; }
+.chart .chart-value, .chart-amount text { fill: var(--ink); font-weight: 700; }
+.chart-grid { stroke: #e4e5e8; }
+.chart-border { stroke: #c9cbd0; }
+.chart-area { fill: var(--data); opacity: .1; }
+.chart-curve { fill: none; stroke: var(--data); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart-mark { fill: var(--data); stroke: #fff; stroke-width: 2; }
+.chart-hit { fill: transparent; }
+.chart .chart-wide { display: none; }
+@container (min-width: 480px) {
+    .chart .chart-wide { display: block; }
+    .chart .chart-narrow { display: none; }
+}
+.chart-source { margin: .7rem 0 0; font-size: .82rem; }
+.news-item:not(:first-child) .chart-source { margin-top: .5rem; }
+.chart-source a { color: inherit; }
+.chart details { margin-top: .7rem; }
+.chart summary { width: fit-content; }
+.chart table { margin-top: .5rem; font-variant-numeric: tabular-nums; }
+.chart th { padding: .15rem 2rem .15rem 0; font-weight: 400; }
+.chart td { color: var(--ink); text-align: right; }
+
+.chart-bar dl { display: grid; grid-template-columns: fit-content(42%) minmax(0, 1fr); gap: .45rem .9rem; align-items: center; margin: 0; }
+.chart-bar dt { font-weight: 400; line-height: 1.25; }
+.chart-bar dd { display: grid; margin: 0; }
+.chart-bar dd svg { display: block; grid-area: 1 / 1; overflow: visible; }
+.chart-bar rect { fill: var(--data); }
+.chart-other rect { fill: var(--rest); }
+
+.chart-part-1 { fill: var(--data); }
+.chart-part-2 { fill: var(--rest); }
+.chart-part-3 { fill: var(--data-2); }
+.chart-dots > svg { max-width: 26rem; }
+.chart-dots ul { display: flex; flex-wrap: wrap; gap: .1rem 1.2rem; margin: .6rem 0 0; padding: 0; list-style: none; }
+.chart-dots strong { color: var(--ink); }
+
+.chart-timeline ol { margin: 0; padding: 0; list-style: none; line-height: 1.35; }
+.chart-timeline li { position: relative; padding: 0 0 .9rem 1.5rem; }
+.chart-timeline li::before { content: ""; position: absolute; top: .25rem; left: 0; width: .75rem; height: .75rem; border-radius: 50%; background: var(--data); }
+.chart-timeline li:not(:last-child)::after { content: ""; position: absolute; top: 1.2rem; bottom: -.05rem; left: .33rem; width: 1px; background: var(--rest); }
+.chart-timeline strong, .chart-timeline span { display: block; }
+.chart-timeline strong { color: var(--ink); }
+@container (min-width: 480px) {
+    .chart-timeline ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 1rem 0; }
+    .chart-timeline li { padding: 1.3rem 1rem 0 0; }
+    .chart-timeline li::before { top: 0; }
+    .chart-timeline li:not(:last-child)::after { top: .33rem; right: .3rem; bottom: auto; left: 1.05rem; width: auto; height: 1px; }
+}
+
+.chart-figures dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); gap: 1.4rem 2rem; margin: 0; }
+.chart-figures dt { color: var(--ink); font: 700 clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem)/1.1 var(--serif); letter-spacing: -.02em; }
+.chart-figures dd { margin: .35rem 0 0; line-height: 1.35; }

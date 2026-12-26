@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Campanella\Content;
 
+use Campanella\Chart\Chart;
+use Campanella\Chart\Charts;
 use Campanella\Command\ChangeRecorder;
 use Campanella\Command\CommandError;
 use Doctrine\DBAL\Connection;
@@ -16,7 +18,7 @@ final readonly class Articles
     public const string TABLE = 'article';
     public const string REVISION_TABLE = 'article_revision';
 
-    public function __construct(private Connection $connection, private Tags $tags) {}
+    public function __construct(private Connection $connection, private Tags $tags, private Charts $charts) {}
 
     /**
      * @throws CommandError when it does not exist
@@ -71,9 +73,9 @@ final readonly class Articles
      */
     public function revision(Article $article, int $number): Revision
     {
-        /** @var array{number: int, title: string, lead_text: string, body: string, format: string, author: string, created_at: string, sources: string, ai: string}|false $row */
+        /** @var array{number: int, title: string, lead_text: string, body: string, format: string, author: string, created_at: string, sources: string, ai: string, charts: string}|false $row */
         $row = $this->connection->fetchAssociative(
-            'SELECT number, title, lead_text, body, format, author, created_at, sources, ai FROM article_revision WHERE article_id = ? AND number = ?',
+            'SELECT number, title, lead_text, body, format, author, created_at, sources, ai, charts FROM article_revision WHERE article_id = ? AND number = ?',
             [$article->id, $number],
         );
         if ($row === false) {
@@ -90,6 +92,7 @@ final readonly class Articles
             $row['created_at'],
             Origin::listFromJson($row['sources']),
             AiShare::from($row['ai']),
+            $row['charts'],
         );
     }
 
@@ -114,16 +117,16 @@ final readonly class Articles
      */
     public function latestNews(int $limit, ?string $tag = null): array
     {
-        /** @var list<array{slug: string, title: string, lead_text: string, published_at: string, ai: string}> $rows */
+        /** @var list<array{id: int, slug: string, title: string, lead_text: string, published_at: string, ai: string, charts: string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT a.slug, r.title, r.lead_text, a.published_at, r.ai
+            'SELECT a.id, a.slug, r.title, r.lead_text, a.published_at, r.ai, r.charts
              FROM article a JOIN article_revision r ON r.article_id = a.id AND r.number = a.published_revision'
             . ($tag === null ? '' : ' JOIN article_tag t ON t.article_id = a.id AND t.tag = ?')
             . ' ORDER BY a.published_at DESC, a.id DESC LIMIT ' . $limit,
             $tag === null ? [] : [$tag],
         );
 
-        return array_map(self::newsItem(...), $rows);
+        return $this->newsItems($rows);
     }
 
     /**
@@ -131,35 +134,57 @@ final readonly class Articles
      */
     public function published(string $slug): ?PublishedArticle
     {
-        /** @var array{id: int, slug: string, title: string, lead_text: string, published_at: string, ai: string, body: string, format: string, sources: string}|false $row */
+        /** @var array{id: int, slug: string, title: string, lead_text: string, published_at: string, ai: string, charts: string, body: string, format: string, sources: string}|false $row */
         $row = $this->connection->fetchAssociative(
-            'SELECT a.id, a.slug, r.title, r.lead_text, a.published_at, r.ai, r.body, r.format, r.sources
+            'SELECT a.id, a.slug, r.title, r.lead_text, a.published_at, r.ai, r.charts, r.body, r.format, r.sources
              FROM article a JOIN article_revision r ON r.article_id = a.id AND r.number = a.published_revision
              WHERE a.slug = ?',
             [$slug],
         );
 
-        return $row === false ? null : new PublishedArticle(
-            self::newsItem($row),
+        if ($row === false) {
+            return null;
+        }
+        $names = self::chartNames($row['charts']);
+        $charts = $this->charts->named($names);
+
+        return new PublishedArticle(
+            $this->newsItems([$row])[0],
             $row['body'],
             TextFormat::from($row['format']),
-            $this->tags->ofArticle($row['id']),
             Origin::listFromJson($row['sources']),
+            // An old revision can name a chart that is gone.
+            array_values(array_filter(array_map(static fn(string $name): ?Chart => $charts[$name] ?? null, $names))),
         );
     }
 
     /**
-     * @param array{slug: string, title: string, lead_text: string, published_at: string, ai: string, ...} $row
+     * @param list<array{id: int, slug: string, title: string, lead_text: string, published_at: string, ai: string, charts: string, ...}> $rows
+     *
+     * @return list<NewsItem>
      */
-    private static function newsItem(array $row): NewsItem
+    private function newsItems(array $rows): array
     {
-        return new NewsItem(
+        $tags = $this->tags->ofArticles(array_column($rows, 'id'));
+        $charts = $this->charts->named(array_merge(...array_map(static fn(array $row): array => \array_slice(self::chartNames($row['charts']), 0, 1), $rows)));
+
+        return array_map(static fn(array $row): NewsItem => new NewsItem(
             $row['slug'],
             $row['title'],
             $row['lead_text'],
             new \DateTimeImmutable($row['published_at'], new \DateTimeZone('UTC')),
             AiShare::from($row['ai']),
-        );
+            $tags[$row['id']] ?? [],
+            $charts[self::chartNames($row['charts'])[0] ?? ''] ?? null,
+        ), $rows);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function chartNames(string $charts): array
+    {
+        return $charts === '' ? [] : explode(' ', $charts);
     }
 
     /**

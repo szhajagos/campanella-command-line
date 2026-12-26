@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Campanella\View;
 
+use Campanella\Chart\Chart;
+use Campanella\Chart\LinePlot;
 use Campanella\Layout\BlockContent;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 use Twig\TwigFilter;
+use Twig\TwigFunction;
 
 /**
  * Page templates: the *.html.twig files directly in the templates folder.
@@ -38,6 +41,17 @@ final readonly class Templates
             ['is_safe' => ['html']],
         ));
         $this->twig->addFilter(new TwigFilter('in_language', VisitorTexts::get(...)));
+        $this->twig->addFilter(new TwigFilter('amount', LocalText::amount(...)));
+        $this->twig->addFilter(new TwigFilter('chart_date', LocalText::date(...)));
+        // Browsers keep files for a while; a changed file gets a new address.
+        $this->twig->addFunction(new TwigFunction(
+            'asset',
+            static fn(string $path): string => $path . '?' . filemtime(\dirname($directory) . '/public' . $path),
+        ));
+        $this->twig->addFunction(new TwigFunction(
+            'line_plot',
+            static fn(Chart $chart, int $width, int $height, string $language): LinePlot => new LinePlot($chart, $width, $height, $language),
+        ));
         $this->twig->addFilter(new TwigFilter(
             'paragraphs',
             static fn(string $text): array => preg_split('/\R\s*\R/u', trim($text)) ?: [],

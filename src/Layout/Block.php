@@ -14,6 +14,7 @@ final readonly class Block
         public string $content,
         public ?Selection $selection = null,
         public ?string $menu = null,
+        public ?string $chart = null,
     ) {}
 
     /**
@@ -21,6 +22,6 @@ final readonly class Block
      */
     public function describe(): string
     {
-        return $this->selection?->describe() ?? $this->menu ?? $this->content;
+        return $this->selection?->describe() ?? $this->menu ?? $this->chart ?? $this->content;
     }
 }

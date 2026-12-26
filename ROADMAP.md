@@ -74,7 +74,7 @@ This document collects the plans for Campanella command-line. Versions follow [S
 ## 0.7 — Timelines and infographics
 
 - [ ] Timelines generated from story items
-- [ ] Infographics from structured data (JSON chart specification) rendered to SVG by a fixed chart engine
+- [x] Infographics from structured data rendered to SVG by a fixed chart engine, see [ADR 0011](docs/developer/adr/0011-charts.md)
 
 ## Later / ideas
 

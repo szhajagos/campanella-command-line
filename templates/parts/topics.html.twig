@@ -1,0 +1,13 @@
+{% if tags %}
+    <ul class="topics">
+        {% for tag in tags %}
+            <li>
+                {%- if tag_addresses[tag.slug] is defined -%}
+                    <a href="{{ tag_addresses[tag.slug] }}">{{ tag.name }}</a>
+                {%- else -%}
+                    {{ tag.name }}
+                {%- endif -%}
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

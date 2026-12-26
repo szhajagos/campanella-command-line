@@ -130,7 +130,7 @@ final class AccessTest extends SiteTestCase
         $this->send('role create empty');
         $this->send('role remove empty');
         $permissions = $this->send('permission list')->outcome->rows;
-        self::assertContains(['permission' => 'content.publish', 'commands' => 'article.publish, article.rename, article.unpublish'], $permissions);
+        self::assertContains(['permission' => 'content.publish', 'commands' => 'article.publish, article.rename, article.unpublish, chart.set'], $permissions);
     }
 
     public function testTheLogRemembersWhoItWas(): void

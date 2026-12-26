@@ -26,6 +26,7 @@ final readonly class BlockSetCommand implements Command
             new Parameter('limit', ParameterType::Integer, 'Length of the list: 1 to 100, 10 by default', required: false),
             new Parameter('tag', ParameterType::Text, 'With latest-news: only articles with this tag', required: false),
             new Parameter('menu', ParameterType::Name, 'Name of the menu that a menu block shows', required: false),
+            new Parameter('chart', ParameterType::Name, 'Name of the chart that a chart block shows', required: false),
         ]);
     }
 

@@ -1,17 +1,21 @@
 {% for block in blocks %}
     <div class="block block-{{ block.type.value }}">
         {% if block.type.value == 'list' %}
-            {% include 'parts/news.html.twig' with {items: page.lists[block.id], compact: true, article_pattern: page.article_pattern, settings: page.settings} only %}
+            {% include 'parts/news.html.twig' with {items: page.lists[block.id], compact: true, topic: null, tag_addresses: page.tag_addresses, article_pattern: page.article_pattern, settings: page.settings} only %}
+        {% elseif block.type.value == 'chart' %}
+            {% include 'parts/chart.html.twig' with {chart: page.charts[block.chart], compact: false, settings: page.settings} only %}
         {% elseif block.type.value == 'menu' %}
-            {% include 'parts/menu.html.twig' with {name: block.menu, items: page.menus[block.id], address: page.address} only %}
+            {# On an article the menu shows its topic. #}
+            {% set section = page.article ? page.article.item.tags|map(tag => page.tag_addresses[tag.slug] ?? null)|first : null %}
+            {% include 'parts/menu.html.twig' with {name: block.menu, items: page.menus[block.id], address: page.address, section} only %}
         {% elseif block.type.value == 'content' %}
             {% if page.article %}
-                {% include 'parts/article.html.twig' with {article: page.article, tag_pattern: page.tag_pattern, settings: page.settings} only %}
+                {% include 'parts/article.html.twig' with {article: page.article, tag_addresses: page.tag_addresses, settings: page.settings} only %}
             {% elseif page.news is not null %}
-                {% if page.tag %}
-                    <h1>{{ page.tag.name }}</h1>
+                {% if page.topic %}
+                    <h1 class="topic-title">{{ page.topic.name }}</h1>
                 {% endif %}
-                {% include 'parts/news.html.twig' with {items: page.news, compact: false, article_pattern: page.article_pattern, settings: page.settings} only %}
+                {% include 'parts/news.html.twig' with {items: page.news, compact: false, topic: page.topic.slug ?? null, tag_addresses: page.tag_addresses, article_pattern: page.article_pattern, settings: page.settings} only %}
             {% endif %}
         {% else %}
             {% include 'parts/formatted.html.twig' with {format: block.type.value, text: block.content} only %}

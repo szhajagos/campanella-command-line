@@ -1,17 +1,28 @@
 <article class="article">
+    {% include 'parts/topics.html.twig' with {tags: article.item.tags, tag_addresses} only %}
     <h1>{{ article.item.title }}</h1>
-    <p>{% include 'parts/time.html.twig' with {time: article.item.publishedAt, settings} only %}</p>
-    {% if article.item.ai.value != 'none' %}
-        <p class="ai-label">{{ ('ai.' ~ article.item.ai.value)|in_language(settings['site.language']) }}</p>
-    {% endif %}
     {% if article.item.lead %}
         <p class="lead">{{ article.item.lead|nl2br }}</p>
     {% endif %}
-    {% include 'parts/formatted.html.twig' with {format: article.format.value, text: article.body} only %}
+    <p class="meta">
+        {% include 'parts/time.html.twig' with {time: article.item.publishedAt, settings} only %}
+        {% if article.item.ai.value != 'none' %}
+            <span class="ai-label">{{ ('ai.' ~ article.item.ai.value)|in_language(settings['site.language']) }}</span>
+        {% endif %}
+    </p>
+    {% for chart in article.charts|slice(0, 1) %}
+        {% include 'parts/chart.html.twig' with {chart, compact: false, settings} only %}
+    {% endfor %}
+    <div class="article-text">
+        {% include 'parts/formatted.html.twig' with {format: article.format.value, text: article.body} only %}
+    </div>
+    {% for chart in article.charts|slice(1) %}
+        {% include 'parts/chart.html.twig' with {chart, compact: false, settings} only %}
+    {% endfor %}
     {% if article.origins %}
-        <section class="origins small">
-            <h2 class="h6">{{ (article.origins|length == 1 ? 'sources.one' : 'sources.many')|in_language(settings['site.language']) }}</h2>
-            <ul class="list-unstyled">
+        <section class="origins">
+            <h2>{{ (article.origins|length == 1 ? 'sources.one' : 'sources.many')|in_language(settings['site.language']) }}</h2>
+            <ul>
                 {% for origin in article.origins %}
                     <li>
                         {%- if origin.link -%}
@@ -23,18 +34,5 @@
                 {% endfor %}
             </ul>
         </section>
-    {% endif %}
-    {% if article.tags %}
-        <ul class="list-inline small">
-            {% for tag in article.tags %}
-                <li class="list-inline-item">
-                    {%- if tag_pattern -%}
-                        <a href="{{ tag_pattern.fill({tag: tag.slug}) }}">{{ tag.name }}</a>
-                    {%- else -%}
-                        {{ tag.name }}
-                    {%- endif -%}
-                </li>
-            {% endfor %}
-        </ul>
     {% endif %}
 </article>

@@ -40,6 +40,7 @@ final readonly class ArticleShowCommand implements Command
                 'format' => $revision->format->value,
                 'ai' => $revision->ai->value,
                 'sources' => implode(', ', array_map(static fn(Origin $origin): string => $origin->describe(), $revision->origins)),
+                'charts' => $revision->charts,
                 'author' => $revision->author,
                 'created_utc' => $revision->createdAt,
             ]],

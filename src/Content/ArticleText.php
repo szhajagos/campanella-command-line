@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Campanella\Content;
 
+use Campanella\Chart\Charts;
 use Campanella\Command\Arguments;
 use Campanella\Command\CommandError;
 use Campanella\Layout\BlockContent;
@@ -15,11 +16,12 @@ final class ArticleText
 {
     private const int MAXIMUM_TITLE_LENGTH = 255;
     private const int MAXIMUM_LEAD_LENGTH = 2000;
+    private const int MAXIMUM_CHARTS = 10;
 
     /**
      * @return array<string, string> only the parts that were given, by column
      */
-    public static function given(Arguments $arguments): array
+    public static function given(Arguments $arguments, Charts $charts): array
     {
         $values = [];
 
@@ -48,6 +50,15 @@ final class ArticleText
         $format = $arguments->optionalText('format');
         if ($format !== null) {
             $values['format'] = TextFormat::fromName($format)->value;
+        }
+
+        $names = $arguments->optionalText('charts');
+        if ($names !== null) {
+            $names = array_values(array_unique(preg_split('/[\s,]+/', $names, -1, \PREG_SPLIT_NO_EMPTY) ?: []));
+            if (\count($names) > self::MAXIMUM_CHARTS) {
+                throw new CommandError(\sprintf('An article can have at most %d charts.', self::MAXIMUM_CHARTS));
+            }
+            $values['charts'] = implode(' ', array_map(static fn(string $name): string => $charts->get($name)->name, $names));
         }
 
         return $values;

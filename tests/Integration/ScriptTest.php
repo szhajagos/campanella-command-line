@@ -106,7 +106,7 @@ final class ScriptTest extends SiteTestCase
         self::assertSame(0, $tester->execute(['file' => $file]));
         self::assertStringContainsString('First snow of the winter', $this->html('/'));
         self::assertStringContainsString('<p>More snow is expected in the afternoon.</p>', $this->html('/news/first-snow'));
-        self::assertStringContainsString('<h1>Weather</h1>', $this->html('/tags/weather'));
+        self::assertStringContainsString('<h1 class="topic-title">Weather</h1>', $this->html('/tags/weather'));
 
         $this->send('undo');
         foreach (['article', 'article_tag', 'block', 'layout', 'menu', 'menu_item', 'route', 'setting', 'tag'] as $table) {

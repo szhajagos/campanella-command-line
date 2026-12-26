@@ -1,16 +1,31 @@
-{% for item in items %}
-    <article class="news-item">
-        <h2 class="{{ compact ? 'h6' : 'h4' }} mb-1">
-            {%- if article_pattern -%}
-                <a class="link-body-emphasis link-underline-opacity-0 link-underline-opacity-100-hover" href="{{ article_pattern.fill({slug: item.slug}) }}">{{ item.title }}</a>
-            {%- else -%}
-                {{ item.title }}
-            {%- endif -%}
-        </h2>
-        {% include 'parts/time.html.twig' with {time: item.publishedAt, settings} only %}
-        {% if item.ai.value != 'none' %}<abbr class="badge text-bg-light border text-decoration-none" title="{{ ('ai.' ~ item.ai.value)|in_language(settings['site.language']) }}">{{ 'ai.short'|in_language(settings['site.language']) }}</abbr>{% endif %}
-        {% if item.lead and not compact %}
-            <p class="mt-1 mb-0">{{ item.lead|nl2br }}</p>
-        {% endif %}
-    </article>
-{% endfor %}
+{# compact: only the titles, for the lists beside the content #}
+<div class="{{ compact ? 'news-titles' : 'news' }}">
+    {% for item in items %}
+        <article class="news-item{{ item.chart and not compact ? ' has-chart' }}">
+            {% if item.chart and not compact %}
+                {% include 'parts/chart.html.twig' with {chart: item.chart, compact: true, settings} only %}
+            {% endif %}
+            <div class="news-text">
+                {% if not compact %}
+                    {% include 'parts/topics.html.twig' with {tags: item.tags|filter(tag => tag.slug != topic), tag_addresses} only %}
+                {% endif %}
+                <h2>
+                    {%- if article_pattern -%}
+                        <a href="{{ article_pattern.fill({slug: item.slug}) }}">{{ item.title }}</a>
+                    {%- else -%}
+                        {{ item.title }}
+                    {%- endif -%}
+                </h2>
+                {% if item.lead and not compact %}
+                    <p class="news-lead">{{ item.lead|nl2br }}</p>
+                {% endif %}
+                <p class="meta">
+                    {% include 'parts/time.html.twig' with {time: item.publishedAt, settings} only %}
+                    {% if item.ai.value != 'none' %}<abbr title="{{ ('ai.' ~ item.ai.value)|in_language(settings['site.language']) }}">{{ 'ai.short'|in_language(settings['site.language']) }}</abbr>{% endif %}
+                </p>
+            </div>
+        </article>
+    {% else %}
+        <p class="meta">{{ 'news.none'|in_language(settings['site.language']) }}</p>
+    {% endfor %}
+</div>

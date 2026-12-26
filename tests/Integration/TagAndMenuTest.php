@@ -36,7 +36,7 @@ final class TagAndMenuTest extends SiteTestCase
 
         $html = $this->html('/cimke/idojaras');
         self::assertStringContainsString('<title>Időjárás – ', $html);
-        self::assertStringContainsString('<h1>Időjárás</h1>', $html);
+        self::assertStringContainsString('<h1 class="topic-title">Időjárás</h1>', $html);
         self::assertStringContainsString('Title-a', $html);
         self::assertStringNotContainsString('Title-b', $html);
         self::assertStringNotContainsString('Title-c', $html);

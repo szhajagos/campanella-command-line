@@ -9,12 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Charts and infographics (`chart …` commands): lines over time, bars, dots, timelines and large numbers. They are drawn on the server from data and always name their source.
+- `charts` in `article create` and `article set`: the first chart stands above the text and beside the title in lists, the others below the text. Blocks of the type `chart` show one anywhere.
+- Lists and articles show the topic of an article, and the menu marks it. A tag links to the address that shows only this tag, too.
+- Topic pages have a heading, and lists without articles say so.
 - News sources of the type `page` watch ordinary web pages that have no feed. They follow the `robots.txt` of the site.
 - `link` in `fields` can be an address with parts of the item in it, such as `link=/news/{slug}`.
 - Example script with the news of the Hungarian government and its ministries.
 
 ### Changed
 
+- New look of the public pages, with a masthead, a large first article, own fonts and one row for the menu. The regions `header`, `highlight` and `footer` have a coloured band.
 - News that names only today's date gets the time when it arrives, not midnight.
 
 ### Deprecated

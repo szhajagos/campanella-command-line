@@ -27,7 +27,7 @@ final class PageTest extends SiteTestCase
         $html = $this->html('/');
         self::assertStringContainsString('<html lang="hu">', $html);
         self::assertStringContainsString('<title>Címlap – Esti &lt;Harang&gt;</title>', $html);
-        self::assertStringContainsString('<main class="region region-main container py-3">', $html);
+        self::assertStringContainsString('<main class="region region-main">', $html);
         self::assertStringContainsString('class="col-md-8"', $html);
         self::assertStringContainsString('<p>Első &lt;b&gt;</p>', $html);
         self::assertStringContainsString('<p>Második</p>', $html);

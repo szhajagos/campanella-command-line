@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Campanella\Http;
 
+use Campanella\Chart\Charts;
 use Campanella\Content\Articles;
 use Campanella\Content\ContentAddresses;
 use Campanella\Content\ContentQuery;
+use Campanella\Content\NewsItem;
 use Campanella\Content\Tags;
 use Campanella\Core\SystemStatus;
 use Campanella\Core\Version;
@@ -37,6 +39,7 @@ final readonly class FrontController
         private Layouts $layouts,
         private Articles $articles,
         private Tags $tags,
+        private Charts $charts,
         private Menus $menus,
         private ContentAddresses $addresses,
         private Settings $settings,
@@ -121,18 +124,26 @@ final readonly class FrontController
             }
         }
 
+        $news = $selection?->limit === null ? null : $this->articles->latestNews($selection->limit, $tag->slug ?? $selection->tag);
+        // The page of a topic needs a heading, also when it is an address of its own.
+        $topic = $tag ?? ($selection?->tag === null ? null : $this->tags->find($selection->tag));
+
+        $items = [...$article === null ? [] : [$article->item], ...$news ?? [], ...array_merge(...$lists)];
+        $tagSlugs = array_merge(...array_map(static fn(NewsItem $item): array => array_column($item->tags, 'slug'), $items));
+
         $html = $this->templates->render($match->route->template, [
             'layout' => $layout,
             'settings' => $this->settings->all(),
             'title' => $article->item->title ?? $tag->name ?? $match->route->title,
             'address' => $address,
             'article' => $article,
-            'tag' => $tag,
-            'news' => $selection?->limit === null ? null : $this->articles->latestNews($selection->limit, $tag->slug ?? $selection->tag),
+            'topic' => $topic,
+            'news' => $news,
             'lists' => $lists,
             'menus' => $menus,
             'article_pattern' => $this->addresses->pattern(ContentQuery::Article),
-            'tag_pattern' => $this->addresses->pattern(ContentQuery::Tag),
+            'charts' => $this->charts->named(array_values(array_filter(array_column($layout->blocks(), 'chart')))),
+            'tag_addresses' => $this->addresses->ofTags($tagSlugs),
             'variables' => $match->variables,
         ]);
 

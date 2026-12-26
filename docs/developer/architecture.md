@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: the command bus, the command log, layouts, routes, articles, tags, menus, users, roles, the web console, the MCP server for AI users and the news sources exist; the rest is planned.
+> Status: the command bus, the command log, layouts, routes, articles, tags, menus, users, roles, the web console, the MCP server for AI users, the news sources and charts exist; the rest is planned.
 
 ## Principle: everything is a command
 
@@ -50,7 +50,7 @@ A batch script (`bin/campanella run`) runs inside one database transaction: eith
 - **PHP 8.4.** Property hooks and asymmetric visibility are useful for a clean domain model.
 - **Composer** with **Symfony components** (Console, and others as needed).
 - **Twig** for templates, in `templates/`. A page template is a `*.html.twig` file directly in that folder.
-- **Bootstrap 5.3** (CSS only) for the look of the pages, served from `public/lib/bootstrap` (see [ADR 0006](adr/0006-bootstrap.md)). `public/css/site.css` holds the few rules of our own.
+- **Bootstrap 5.3** (CSS only) for the look of the pages, served from `public/lib/bootstrap` (see [ADR 0006](adr/0006-bootstrap.md)). `public/css/site.css` holds the look of the public pages on top of it, with its colours at the beginning; the fonts are in `public/fonts`.
 - **Symfony HtmlSanitizer** for HTML blocks. Pages are also sent with a Content Security Policy that forbids scripts, so that text from outside sources cannot run code in a visitor's browser.
 - **Doctrine DBAL** for database access.
 - **MariaDB 11.4** as the only supported database; the tests run on MariaDB, too.
@@ -79,7 +79,7 @@ Some first segments, such as `docs`, `admin` and `mcp`, are reserved and cannot 
 |---|---|
 | Layout | layouts, regions, columns, blocks |
 | Routing | routes (URL pattern, layout, template, content query) |
-| Content | articles, revisions, stories |
+| Content | articles, revisions, charts, stories |
 | Navigation | menus, menu items |
 | Taxonomy | tags |
 | Access | users, roles, permissions, passwords, sessions |
@@ -96,7 +96,7 @@ Feeds, APIs and web pages are fetched by `bin/campanella news:fetch`, which cron
 ```
 campanella-command-line/
 ├── bin/campanella
-├── src/            Core, Command, Console, Layout, Content, Navigation, Routing, Access, Ai, OAuth, Mcp, Http, News
+├── src/            Core, Command, Console, Layout, Content, Chart, Navigation, Routing, Access, Ai, OAuth, Mcp, Http, News
 ├── config/
 ├── database/migrations/
 ├── templates/

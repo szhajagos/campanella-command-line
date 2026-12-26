@@ -12,6 +12,7 @@ final readonly class Revision
     /**
      * @param string       $createdAt UTC
      * @param list<Origin> $origins   what the text is based on
+     * @param string       $charts    names, separated by spaces
      */
     public function __construct(
         public int $number,
@@ -23,12 +24,13 @@ final readonly class Revision
         public string $createdAt,
         public array $origins,
         public AiShare $ai,
+        public string $charts = '',
     ) {}
 
     /**
      * The part that a new revision can take over, by column.
      *
-     * @return array{title: string, lead_text: string, body: string, format: string, sources: string, ai: string}
+     * @return array{title: string, lead_text: string, body: string, format: string, sources: string, ai: string, charts: string}
      */
     public function text(): array
     {
@@ -38,6 +40,7 @@ final readonly class Revision
             'body' => $this->body,
             'format' => $this->format->value,
             ...ArticleText::origin($this->origins, $this->ai),
+            'charts' => $this->charts,
         ];
     }
 }
