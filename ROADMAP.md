@@ -40,9 +40,9 @@ This document collects the plans for Campanella command-line. Versions follow [S
 
 ## 0.3 — Users, roles and permissions
 
-- [ ] User accounts, roles and fine-grained permissions
-- [ ] User #1 is protected and cannot be demoted
-- [ ] Web console in the admin area (same command language as the CLI)
+- [x] User accounts, roles and fine-grained permissions
+- [x] User #1 is protected and cannot be demoted
+- [x] Web console in the admin area (same command language as the CLI)
 
 ## 0.4 — AI user via MCP
 

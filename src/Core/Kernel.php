@@ -4,6 +4,28 @@ declare(strict_types=1);
 
 namespace Campanella\Core;
 
+use Campanella\Access\AccessGuard;
+use Campanella\Access\Passwords;
+use Campanella\Access\PermissionListCommand;
+use Campanella\Access\Permissions;
+use Campanella\Access\RoleCreateCommand;
+use Campanella\Access\RoleGrantCommand;
+use Campanella\Access\RoleListCommand;
+use Campanella\Access\RoleRemoveCommand;
+use Campanella\Access\RoleRevokeCommand;
+use Campanella\Access\Roles;
+use Campanella\Access\Sessions;
+use Campanella\Access\SignIn;
+use Campanella\Access\UserBlockCommand;
+use Campanella\Access\UserCreateCommand;
+use Campanella\Access\UserListCommand;
+use Campanella\Access\UserRemoveCommand;
+use Campanella\Access\UserRenameCommand;
+use Campanella\Access\UserRoleAddCommand;
+use Campanella\Access\UserRoleRemoveCommand;
+use Campanella\Access\Users;
+use Campanella\Access\UserShowCommand;
+use Campanella\Access\UserUnblockCommand;
 use Campanella\Command\CommandBus;
 use Campanella\Command\CommandLog;
 use Campanella\Command\HelpCommand;
@@ -13,6 +35,7 @@ use Campanella\Command\Registry;
 use Campanella\Command\UndoCommand;
 use Campanella\Console\ExecCommand;
 use Campanella\Console\MigrateCommand;
+use Campanella\Console\PasswordCommand;
 use Campanella\Console\RunCommand;
 use Campanella\Console\StatusCommand;
 use Campanella\Content\ArticleCreateCommand;
@@ -36,6 +59,7 @@ use Campanella\Content\TagRenameCommand;
 use Campanella\Content\Tags;
 use Campanella\Database\ConnectionFactory;
 use Campanella\Database\Migrations;
+use Campanella\Http\AdminController;
 use Campanella\Http\FrontController;
 use Campanella\Layout\BlockCreateCommand;
 use Campanella\Layout\BlockMoveCommand;
@@ -97,6 +121,10 @@ final readonly class Kernel
     private ContentAddresses $addresses;
     private Templates $templates;
     private SystemStatus $status;
+    private Roles $roles;
+    private Users $users;
+    private Passwords $passwords;
+    private Sessions $sessions;
 
     public function __construct(string $projectRoot, ?Configuration $configuration = null)
     {
@@ -112,6 +140,10 @@ final readonly class Kernel
         $this->menus = new Menus($this->connection);
         $this->addresses = new ContentAddresses($this->routes);
         $this->templates = new Templates($projectRoot . '/templates');
+        $this->roles = new Roles($this->connection);
+        $this->users = new Users($this->connection, $this->roles);
+        $this->passwords = new Passwords($this->connection);
+        $this->sessions = new Sessions($this->connection, $this->users);
     }
 
     public function console(): Application
@@ -122,6 +154,7 @@ final readonly class Kernel
             new MigrateCommand($this->migrations),
             new ExecCommand($this->commands(), $this->commandBus()),
             new RunCommand($this->commands(), $this->commandBus()),
+            new PasswordCommand($this->users, $this->passwords, $this->sessions),
         ]);
 
         if ($this->configuration->environment === 'dev') {
@@ -135,7 +168,7 @@ final readonly class Kernel
 
     public function commandBus(): CommandBus
     {
-        return new CommandBus($this->connection, new CommandLog($this->connection));
+        return new CommandBus($this->connection, new CommandLog($this->connection), new AccessGuard($this->users, $this->roles));
     }
 
     public function frontController(): FrontController
@@ -150,6 +183,16 @@ final readonly class Kernel
             $this->settings,
             $this->templates,
             $this->status,
+            new AdminController(
+                $this->commands(),
+                $this->commandBus(),
+                new SignIn($this->connection, $this->users, $this->passwords),
+                $this->passwords,
+                $this->sessions,
+                $this->settings,
+                $this->templates,
+                insecureAllowed: $this->configuration->environment === 'dev',
+            ),
             $this->configuration->debug,
         );
     }
@@ -163,6 +206,7 @@ final readonly class Kernel
         $routeOptions = new RouteOptions($this->layouts, $this->templates);
         $blockOptions = new BlockOptions($this->tags, $this->menus);
         $registry = new Registry();
+        $permissions = new Permissions($registry);
         $registry->add(
             new HelpCommand($registry),
             new LogCommand($log),
@@ -216,6 +260,21 @@ final readonly class Kernel
             new MenuItemSetCommand($this->menus),
             new MenuItemMoveCommand($this->menus),
             new MenuItemRemoveCommand($this->menus),
+            new UserListCommand($this->users),
+            new UserShowCommand($this->users),
+            new UserCreateCommand($this->users),
+            new UserRenameCommand($this->users),
+            new UserBlockCommand($this->users, $this->sessions),
+            new UserUnblockCommand($this->users),
+            new UserRemoveCommand($this->users),
+            new UserRoleAddCommand($this->users, $this->roles),
+            new UserRoleRemoveCommand($this->users),
+            new RoleListCommand($this->roles),
+            new RoleCreateCommand($this->roles),
+            new RoleRemoveCommand($this->roles),
+            new RoleGrantCommand($this->roles, $permissions),
+            new RoleRevokeCommand($this->roles),
+            new PermissionListCommand($permissions),
         );
 
         return $registry;

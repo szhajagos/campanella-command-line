@@ -15,6 +15,7 @@ final readonly class CommandBus
     public function __construct(
         private Connection $connection,
         private CommandLog $log,
+        private ChangeGuard $guard,
     ) {}
 
     /**
@@ -102,6 +103,7 @@ final readonly class CommandBus
                 throw AccessDenied::missing($definition->permission);
             }
             $outcome = $invocation->command->execute($invocation->arguments, new Context($actor, $recorder));
+            $this->guard->check($actor, $recorder->changes);
         } catch (CommandError $error) {
             throw new CommandFailed($invocation, $actor, $error);
         }

@@ -10,7 +10,7 @@ final readonly class HelpCommand implements Command
 
     public function definition(): Definition
     {
-        return new Definition('help', 'help {command}', 'Lists the commands, or explains one', 'help.read', [
+        return new Definition('help', 'help {command}', 'Lists the commands you may use, or explains one', 'help.read', [
             new Parameter('command', ParameterType::Text, 'Name of the command, such as config.set', required: false),
         ], readOnly: true);
     }
@@ -18,13 +18,18 @@ final readonly class HelpCommand implements Command
     public function execute(Arguments $arguments, Context $context): Outcome
     {
         if (!isset($arguments->values['command'])) {
+            $allowed = array_filter(
+                $this->registry->definitions,
+                static fn(Definition $definition): bool => $context->actor->can($definition->permission),
+            );
+
             return new Outcome('', array_map(
                 static fn(Definition $definition): array => [
                     'command' => $definition->name,
                     'usage' => $definition->usage(),
                     'description' => $definition->description,
                 ],
-                array_values($this->registry->definitions),
+                array_values($allowed),
             ));
         }
 

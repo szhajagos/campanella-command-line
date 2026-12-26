@@ -16,7 +16,15 @@ docker compose exec web bin/campanella system:status
 | Address | What |
 |---|---|
 | <http://localhost:8110> | the site |
+| <http://localhost:8110/admin> | the admin area with the web console; create a user first, see below |
 | <http://localhost:8111> | Adminer, a database browser; start it with `docker compose --profile tools up -d adminer` |
+
+To sign in, create a user:
+
+```
+docker compose exec web bin/campanella exec user create anna
+docker compose exec web bin/campanella user:password anna
+```
 
 In Adminer the server is `db`, and the user, password and database are all `campanella`. To use other ports, set `WEB_PORT` or `ADMINER_PORT` in a `.env` file. The ports are only reachable from your own computer.
 
@@ -32,6 +40,7 @@ The `web` container behaves like shared hosting with a fixed `public_html`: the 
 |---|---|
 | `docker compose exec web bin/campanella list` | list the available commands |
 | `docker compose exec web bin/campanella exec help` | list the commands of the [command language](command-language.md) |
+| `docker compose exec web bin/campanella user:password <user>` | set a password |
 | `docker compose exec web bin/campanella database:migrate` | apply pending schema changes; `--dry-run` only lists them |
 | `docker compose exec web bin/campanella database:generate-migration` | create an empty migration class (development only) |
 | `docker compose exec web composer check` | coding standard, static analysis and tests |

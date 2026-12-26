@@ -25,15 +25,15 @@ abstract class SiteTestCase extends DatabaseTestCase
         $this->projectMigrations()->migrate();
     }
 
-    protected function send(string $line): Execution
+    protected function send(string $line, ?Actor $actor = null, bool $dryRun = false): Execution
     {
-        return $this->kernel->commandBus()->dispatch($this->kernel->commands()->fromText($line), Actor::commandLine());
+        return $this->kernel->commandBus()->dispatch($this->kernel->commands()->fromText($line), $actor ?? Actor::commandLine(), $dryRun);
     }
 
-    protected function assertFails(string $line, string $message): void
+    protected function assertFails(string $line, string $message, ?Actor $actor = null): void
     {
         try {
-            $this->send($line);
+            $this->send($line, $actor);
         } catch (CommandError $error) {
             self::assertStringContainsString($message, $error->getMessage());
 

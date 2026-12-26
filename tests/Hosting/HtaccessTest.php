@@ -31,6 +31,15 @@ final class HtaccessTest extends TestCase
     {
         self::assertSame(200, $this->get('/css/site.css')[0]);
         self::assertSame(200, $this->get('/lib/bootstrap/bootstrap.min.css')[0]);
+        self::assertSame(200, $this->get('/js/console.js')[0]);
+    }
+
+    public function testTheAdminAreaAsksForSigningIn(): void
+    {
+        self::assertSame(303, $this->get('/admin')[0]);
+        [$status, $body] = $this->get('/admin/sign-in');
+        self::assertSame(200, $status);
+        self::assertStringContainsString('type="password"', $body);
     }
 
     #[DataProvider('frontControllerPaths')]
@@ -66,7 +75,7 @@ final class HtaccessTest extends TestCase
         $paths = [
             '/.env', '/.env.example', '/.git/config', '/.htaccess', '/composer.json', '/composer.lock', '/compose.yaml',
             '/README.md', '/LICENSE', '/phpunit.dist.xml', '/phpstan.dist.neon', '/bin/campanella',
-            '/src/', '/templates/page.html.twig', '/src/Core/Kernel.php', '/vendor/autoload.php', '/vendor/composer/installed.json',
+            '/src/', '/templates/page.html.twig', '/templates/admin/console.html.twig', '/src/Core/Kernel.php', '/vendor/autoload.php', '/vendor/composer/installed.json',
             '/database/migrations/', '/docker/db/test-database.sql', '/docs/README.md', '/tests/Hosting/HtaccessTest.php',
             '/public/', '/public/index.php', '/%73rc/Core/Kernel.php', '//src/Core/Kernel.php',
         ];

@@ -34,7 +34,7 @@ The block command in JSON form:
 
 | Command | Purpose | Permission |
 |---|---|---|
-| `help [<command>]` | list the commands, or explain one | `help.read` |
+| `help [<command>]` | list the commands you may use, or explain one | `help.read`, which every user has |
 | `config list` | list the settings of the site | `config.read` |
 | `config set <name> <value>` | change a setting (`site.name`, `site.slogan`, `site.language`, `site.timezone`, `site.date-format`) | `config.edit` |
 | `config reset <name>` | return a setting to its default | `config.edit` |
@@ -72,6 +72,12 @@ The block command in JSON form:
 | `menu <menu> add-item label=<text> address=<text> [position=<number>]` | add an item | `menu.edit` |
 | `menu <menu> set-item <number> [label=<text>] [address=<text>]` | change an item | `menu.edit` |
 | `menu <menu> move-item <number> position=<number>`, `menu <menu> remove-item <number>` | move or remove an item | `menu.edit` |
+| `user list`, `user show <user>`, `role list`, `permission list` | list the users, roles and permissions | `user.read` |
+| `user create <user>`, `user rename <user> <new-name>`, `user remove <user>` | create, rename or remove a user | `user.manage` |
+| `user block <user>`, `user unblock <user>` | sign a user out and keep them out, or let them in again | `user.manage` |
+| `user <user> add-role <role>`, `user <user> remove-role <role>` | give a role to a user, or take it back | `user.manage` |
+| `role create <role>`, `role remove <role>` | create a role, or remove one that no user has | `role.manage` |
+| `role <role> grant <permission>`, `role <role> revoke <permission>` | add a permission to a role, or take it away | `role.manage` |
 | `log [limit=<integer>]` | list the latest commands | `log.read` |
 | `undo [<id>]` | reverse the last command, or the one with this log id; a script as a whole | `log.undo` and that of the original command |
 | `redo [<id>]` | repeat the last undone command, or the one with this log id; a script as a whole | `log.undo` and that of the original command |
@@ -127,6 +133,23 @@ article publish first-snow
 - Tags are not part of the revisions; visitors see a change at once.
 - Times are stored in UTC and shown according to `site.timezone` and `site.date-format`, whose letters are those of [PHP](https://www.php.net/manual/en/datetime.format.php).
 
+## Users and roles
+
+```
+user create anna
+role create author
+role author grant content.read
+role author grant content.write
+user anna add-role author
+```
+
+- The first user is user 1. It may do everything and cannot be blocked or removed.
+- Everybody else may do what their roles allow. `permission list` shows what there is; `all` stands for everything.
+- You can only give or take permissions that you have yourself, and only manage users who may do no more than you. The command line may do everything.
+- Passwords are never part of a command, because commands are logged. Set one on the server with `bin/campanella user:password anna`; after that, users can change their own in the admin area.
+
+[roles.ccl](../examples/roles.ccl) creates three usual roles. See [ADR 0008](adr/0008-users-and-permissions.md) for the reasons.
+
 ## Batch scripts
 
 Commands can be collected in script files, usually with the extension `.ccl` (Campanella Command Language):
@@ -153,7 +176,7 @@ bin/campanella run setup.ccl
 ## Interfaces
 
 - `bin/campanella` on the server
-- the web console in the admin area (planned)
+- the web console at `/admin`: one line runs as a command, several lines as a script, and there is a button for a dry run
 - the MCP server for the AI user (planned)
 
 ## Help

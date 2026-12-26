@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: the command bus, the command log, layouts, routes, articles, tags and menus exist; the rest is planned.
+> Status: the command bus, the command log, layouts, routes, articles, tags, menus, users, roles and the web console exist; the rest is planned.
 
 ## Principle: everything is a command
 
@@ -30,6 +30,8 @@ Each executed command is stored with:
 Read-only commands and dry runs are not logged. Refused attempts (missing permission) and failed commands are.
 
 A command changes the database only through the change recorder, which stores each row as it was before and after. Undo and redo are built on these records, so commands need no undo code of their own (see [ADR 0005](adr/0005-undo-from-recorded-changes.md)).
+
+The rules that protect user 1 and stop people from giving more rights than they have are checked on the same records (`AccessGuard`, see [ADR 0008](adr/0008-users-and-permissions.md)).
 
 The log enables audit, undo/redo, and rebuilding a site by replaying commands.
 
@@ -67,6 +69,8 @@ Campanella must run on shared hosting where the web root cannot be changed. The 
 
 The Docker development environment simulates this hosting, and automated tests check the rules (see [Development setup](development-setup.md)). `/mcp` is answered by the front controller, `public/index.php`, once the endpoint exists.
 
+The admin area at `/admin` is answered by `AdminController`. Its passwords and sessions are the only data that is changed without a command.
+
 Some first segments, such as `docs`, `admin` and `mcp`, are reserved and cannot be used in routes; `PathPattern` holds the list. `/_status` shows whether the site works, with details in debug mode only.
 
 ## Main data model (first draft)
@@ -78,7 +82,7 @@ Some first segments, such as `docs`, `admin` and `mcp`, are reserved and cannot 
 | Content | articles, revisions, sources, stories |
 | Navigation | menus, menu items |
 | Taxonomy | tags |
-| Access | users, roles, permissions, access tokens |
+| Access | users, roles, permissions, passwords, sessions, access tokens |
 | System | command log, configuration, job queue |
 
 ## Background jobs
@@ -90,7 +94,7 @@ News ingestion and other long-running work run from a job queue triggered by cro
 ```
 campanella-command-line/
 ├── bin/campanella
-├── src/            Core, Command, Console, Layout, Content, Navigation, Routing, Auth, Mcp, Ingest
+├── src/            Core, Command, Console, Layout, Content, Navigation, Routing, Access, Mcp, Ingest
 ├── config/
 ├── database/migrations/
 ├── templates/

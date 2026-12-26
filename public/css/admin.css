@@ -1,0 +1,12 @@
+/* The admin area, on top of Bootstrap. */
+.narrow { max-width: 26rem; }
+
+/* The console fills the window: only the output scrolls. */
+.console { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.console .output { flex: 1; overflow-y: auto; }
+.console textarea { resize: vertical; }
+.result + .result { margin-top: 1.5rem; }
+.result .input { margin-bottom: .5rem; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+.result .input::before { content: "> "; color: var(--bs-secondary-color); }
+.result .message { margin-bottom: .5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.result td { max-width: 40rem; overflow-wrap: break-word; }

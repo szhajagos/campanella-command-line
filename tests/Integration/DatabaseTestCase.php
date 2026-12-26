@@ -31,6 +31,7 @@ abstract class DatabaseTestCase extends TestCase
     protected static function configuration(string $databaseHost = '', bool $debug = false): Configuration
     {
         $values = getenv();
+        $values['APP_ENV'] = 'prod';
         $values['DB_NAME'] = 'campanella_test';
         $values['APP_DEBUG'] = $debug ? '1' : '0';
         if ($databaseHost !== '') {

@@ -74,6 +74,15 @@ php bin/campanella database:migrate
 php bin/campanella system:status
 ```
 
+Create your own account. The first user may do everything:
+
+```
+php bin/campanella exec user create YOUR_NAME
+php bin/campanella user:password YOUR_NAME
+```
+
+The name consists of lowercase letters, digits and hyphens. The password is not shown while you type it. Then sign in at `https://example.com/admin`. The admin area refuses to work without HTTPS.
+
 If the command line works but the site reports that it is unavailable, PHP may run as another user on the web and may not be able to read `.env`. Ask the provider which permissions it needs.
 
 ## 4. Check the protection from outside

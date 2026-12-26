@@ -1,0 +1,24 @@
+# Three usual roles for a news portal. Adapt them to your own team.
+#   bin/campanella run docs/examples/roles.ccl --dry-run
+#   bin/campanella run docs/examples/roles.ccl
+# Then give one to a user: user anna add-role author
+
+# Writes articles, but cannot publish them.
+role create author
+role author grant content.read
+role author grant content.write
+
+# Publishes articles and takes care of tags and menus.
+role create editor
+role editor grant content.read
+role editor grant content.write
+role editor grant content.publish
+role editor grant tag.manage
+role editor grant menu.read
+role editor grant menu.edit
+role editor grant log.read
+role editor grant log.undo
+
+# May do everything, except for touching user 1.
+role create administrator
+role administrator grant all

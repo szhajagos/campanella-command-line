@@ -30,10 +30,11 @@ final readonly class CommandLog
     ): int {
         $flags = \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_PRESERVE_ZERO_FRACTION;
         $this->connection->executeStatement(
-            'INSERT INTO command_log (executed_at, actor, source, permission, command, arguments, status, message, changes, target_id)
-             VALUES (UTC_TIMESTAMP(6), ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO command_log (executed_at, actor, user_id, source, permission, command, arguments, status, message, changes, target_id)
+             VALUES (UTC_TIMESTAMP(6), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
                 $actor->name,
+                $actor->userId,
                 $actor->source,
                 $invocation->definition->permission,
                 $invocation->definition->name,

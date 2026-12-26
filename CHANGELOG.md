@@ -9,7 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Users, roles and permissions (`user …`, `role …` and `permission list` commands). The first user may do everything and cannot be blocked or removed.
+- Admin area at `/admin` with sign-in, a page for changing the own password, and a web console that runs the same commands and scripts as the command line, with dry run.
+- `bin/campanella user:password` sets the password of a user.
+- Example script with three usual roles.
+- Architecture decision record 0008.
+
 ### Changed
+
+- This version changes the database schema; run `bin/campanella database:migrate`.
+- `help` lists only the commands that the user may run.
+- The command log also stores the number of the user.
+- Addresses starting with `/js` are reserved for the system.
 
 ### Deprecated
 
@@ -18,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 ### Security
+
+- Nobody can give more rights than they have, not even through undo, redo or scripts.
+- Failed sign-ins are limited, sessions can be ended at any time, and the admin area works over HTTPS only.
 
 ## [0.2.0] - 2026-12-25
 

@@ -6,7 +6,7 @@ Every change to a site — adding a column to a layout region, placing a block, 
 
 A built-in **AI user** can sign in to the system like any other user. Depending on the permissions granted by the administrator, it can write and publish content, tag related stories, build menus, promote important news to the front page, and create timelines or infographics.
 
-> **Status:** version 0.2, not usable as a complete CMS yet. The command bus with its log, dry run and undo, layouts, blocks and routes work; so do articles with revisions, news lists, tags, menus and batch scripts. Users and permissions are next. See [ROADMAP.md](ROADMAP.md).
+> **Status:** version 0.2, not usable as a complete CMS yet. The command bus with its log, dry run and undo, layouts, blocks and routes work; so do articles with revisions, news lists, tags, menus and batch scripts. The development version adds users, roles, permissions and the web console. The connection of the AI user is next. See [ROADMAP.md](ROADMAP.md).
 
 ## Key ideas
 
@@ -42,6 +42,13 @@ The site is at <http://localhost:8110>. To get a small news portal, run the [exa
 
 ```
 docker compose exec web bin/campanella run docs/examples/news-portal.ccl
+```
+
+For the web console at <http://localhost:8110/admin>, create a user:
+
+```
+docker compose exec web bin/campanella exec user create anna
+docker compose exec web bin/campanella user:password anna
 ```
 
 To build a page yourself, follow [A first page](docs/developer/command-language.md#a-first-page). See [Development setup](docs/developer/development-setup.md) for details.

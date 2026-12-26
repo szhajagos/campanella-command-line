@@ -9,13 +9,18 @@ namespace Campanella\Command;
  */
 final readonly class Actor
 {
+    public const string COMMAND_LINE = 'cli';
+    public const string WEB = 'web';
+
     /**
      * @param list<string>|null $permissions null means every permission
+     * @param int|null          $userId      null for someone without an account, such as the command line
      */
     public function __construct(
         public string $name,
         public string $source,
         private ?array $permissions,
+        public ?int $userId = null,
     ) {}
 
     /**
@@ -23,7 +28,7 @@ final readonly class Actor
      */
     public static function commandLine(): self
     {
-        return new self('console', 'cli', null);
+        return new self('console', self::COMMAND_LINE, null);
     }
 
     public function can(string $permission): bool

@@ -16,6 +16,7 @@ use Campanella\Routing\RouteMatch;
 use Campanella\Routing\Routes;
 use Campanella\Site\Settings;
 use Campanella\View\Templates;
+use Symfony\Component\HttpFoundation\Exception\RequestExceptionInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,21 +39,26 @@ final readonly class FrontController
         private Settings $settings,
         private Templates $templates,
         private SystemStatus $status,
+        private AdminController $admin,
         private bool $debug,
     ) {}
 
     public function handle(Request $request): Response
     {
-        if (!$request->isMethodSafe()) {
+        $address = rawurldecode($request->getPathInfo());
+        $isAdmin = $this->admin->owns($address);
+        if (!$isAdmin && !$request->isMethodSafe()) {
             return $this->text('Method not allowed.', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'GET, HEAD']);
         }
-
-        $address = rawurldecode($request->getPathInfo());
         if ($address === self::STATUS_PATH) {
             return $this->status($request);
         }
 
         try {
+            if ($isAdmin) {
+                return $this->admin->handle($request, $address) ?? $this->notFound();
+            }
+
             $match = $this->routes->match($address);
             if ($match !== null) {
                 return $this->page($match, $address) ?? $this->notFound();
@@ -65,6 +71,8 @@ final readonly class FrontController
                     Response::HTTP_MOVED_PERMANENTLY,
                 );
             }
+        } catch (RequestExceptionInterface) {
+            return $this->text('The request is malformed.', Response::HTTP_BAD_REQUEST);
         } catch (\Doctrine\DBAL\Exception $exception) {
             error_log((string) $exception);
             if (!$this->debug) {

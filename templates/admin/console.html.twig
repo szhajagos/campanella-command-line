@@ -1,0 +1,22 @@
+{% extends 'admin/base.html.twig' %}
+{% block title %}Console{% endblock %}
+{% block script %}<script src="/js/console.js" defer></script>{% endblock %}
+{% block body %}
+<div class="console">
+    {% include 'admin/header.html.twig' %}
+    <main class="output px-3 py-3" id="output" aria-live="polite">
+        <p class="text-body-secondary">Type a command, such as <code>help</code>. Several lines run as one script: all of them, or none if one fails.</p>
+        {% if result %}{% include 'admin/result.html.twig' %}{% endif %}
+    </main>
+    <form class="border-top px-3 py-3" id="console" method="post" action="/admin">
+        <input type="hidden" name="form_token" value="{{ form_token }}">
+        <label class="visually-hidden" for="input">Command</label>
+        <textarea class="form-control font-monospace" id="input" name="input" rows="2" autocapitalize="none" autocomplete="off" spellcheck="false" required autofocus>{{ input }}</textarea>
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+            <button class="btn btn-primary">Run</button>
+            <button class="btn btn-outline-secondary" name="dry-run" value="1">Dry run</button>
+            <span class="keys form-text mt-0 ms-auto" hidden>Enter runs, Shift+Enter starts a new line, ↑ and ↓ bring back earlier commands</span>
+        </div>
+    </form>
+</div>
+{% endblock %}

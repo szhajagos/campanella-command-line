@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Campanella\Tests\Integration;
 
+use Campanella\Access\AccessGuard;
+use Campanella\Access\Roles;
+use Campanella\Access\Users;
 use Campanella\Command\AccessDenied;
 use Campanella\Command\Actor;
 use Campanella\Command\Arguments;
@@ -37,7 +40,8 @@ final class CommandBusTest extends DatabaseTestCase
         new Migrations($this->connection, \dirname(__DIR__, 2) . '/database/migrations')->migrate();
 
         $log = new CommandLog($this->connection);
-        $this->bus = new CommandBus($this->connection, $log);
+        $roles = new Roles($this->connection);
+        $this->bus = new CommandBus($this->connection, $log, new AccessGuard(new Users($this->connection, $roles), $roles));
         $this->registry = new Registry();
         $this->registry->add(
             new UndoCommand($log),

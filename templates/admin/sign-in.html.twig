@@ -1,0 +1,15 @@
+{% extends 'admin/base.html.twig' %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<main class="narrow container py-5">
+    <h1 class="h3 mb-4">Sign in to {{ site_name }}</h1>
+    {% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="/admin/sign-in">
+        <label class="form-label" for="name">Name</label>
+        <input class="form-control mb-3" id="name" name="name" value="{{ name }}" maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false" required{{ name ? '' : ' autofocus' }}>
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control mb-4" id="password" name="password" type="password" autocomplete="current-password" required{{ name ? ' autofocus' }}>
+        <button class="btn btn-primary w-100">Sign in</button>
+    </form>
+</main>
+{% endblock %}

@@ -1,0 +1,20 @@
+<section class="result">
+    <pre class="input">{{ result.input }}</pre>
+    {% if result.dry_run and not result.error %}<p class="text-body-secondary">Dry run: nothing was changed.</p>{% endif %}
+    {% if result.error %}<p class="message text-danger-emphasis">{{ result.error }}</p>{% endif %}
+    {% for execution in result.executions %}
+        {% for change in execution.changes %}<p class="message text-body-secondary font-monospace small">{{ change }}</p>{% endfor %}
+        {% if execution.message %}<p class="message">{{ execution.message }}</p>{% endif %}
+        {% if execution.rows %}
+            <div class="table-responsive">
+                <table class="table table-sm w-auto">
+                    <thead><tr>{% for column in execution.rows[0]|keys %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+                    <tbody>
+                    {% for row in execution.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    {% endfor %}
+</section>
