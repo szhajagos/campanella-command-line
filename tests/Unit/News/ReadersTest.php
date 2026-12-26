@@ -54,6 +54,12 @@ final class ReadersTest extends TestCase
         self::assertSame(['urn:1', 'A < B', "One\n\nTwo", 'https://a.example/1'], [$atom[0]->id, $atom[0]->title, $atom[0]->text, $atom[0]->link]);
     }
 
+    public function testADateInLowerCase(): void
+    {
+        $items = FeedReader::read('<rss><channel><item><title>A</title><pubdate>2026-01-02 03:04:05</pubdate></item></channel></rss>');
+        self::assertSame('2026-01-02 03:04:05', self::time($items[0]));
+    }
+
     public function testCharsets(): void
     {
         $feed = static fn(string $declaration): string => (string) iconv('UTF-8', 'ISO-8859-2', $declaration . '<rss><channel><item><title>Őrült tűz</title></item></channel></rss>');
@@ -104,6 +110,7 @@ final class ReadersTest extends TestCase
         self::assertSame('C', JsonReader::read('{"headline":"C"}', [])[0]->title);
         self::assertSame('D', JsonReader::read('[{"title":"D"}]', [])[0]->title);
         self::assertSame([], JsonReader::read('{"items":[]}', []));
+        self::assertSame('https://a.example/n/x%20y', JsonReader::read('[{"title":"E","slug":"x y"}]', ['link' => '/n/{slug}'], 'https://a.example/api')[0]->link);
 
         foreach (['', 'x', '1', '{"a":1}', '[{"a":1}]'] as $json) {
             try {

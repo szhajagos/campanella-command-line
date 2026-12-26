@@ -44,6 +44,9 @@ final readonly class Incoming
         if (preg_match('/\d{4}/', $time) !== 1) {
             return $now;
         }
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $time) === 1 && $time === $now->format('Y-m-d')) {
+            return $now;
+        }
         try {
             $parsed = ctype_digit($time) && \strlen($time) >= 9
                 ? new \DateTimeImmutable('@' . substr($time, 0, 10))

@@ -206,7 +206,7 @@ final readonly class Kernel
         $this->reports = new Reports($this->connection);
         $this->keys = new Keys($this->connection);
         $this->inbox = new Inbox($this->connection, $this->settings);
-        $this->fetcher = new Fetcher($this->connection, $this->sources, $this->inbox, $this->keys, $http);
+        $this->fetcher = new Fetcher($this->connection, $this->sources, $this->inbox, $this->keys, $http, $this->settings);
     }
 
     public function console(): Application

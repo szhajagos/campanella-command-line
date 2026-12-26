@@ -4,7 +4,7 @@ News from outside waits in an inbox until somebody writes about it or dismisses 
 
 ## Setting up the scheduled task
 
-Feeds and APIs need a scheduled task that runs every ten minutes. In cPanel, open **Cron Jobs**, choose "Once Per Ten Minutes" and enter, with your own paths:
+Feeds, APIs and web pages need a scheduled task that runs every ten minutes. In cPanel, open **Cron Jobs**, choose "Once Per Ten Minutes" and enter, with your own paths:
 
 ```
 /opt/cpanel/ea-php84/root/usr/bin/php ~/WEBROOT/bin/campanella news:fetch >/dev/null
@@ -43,6 +43,40 @@ Usual names in the JSON are found by themselves. For others say where they are:
 
 ```
 source set api fields="items=data.list title=headline link=web.url text=summary time=date id=code"
+```
+
+If the items have no address, build it from their parts: `fields="link=https://example.com/news/{slug}"`.
+
+## Web pages
+
+For a site without a feed, watch the page that lists its news:
+
+```
+source create office type=page address=https://example.com/news
+```
+
+By itself it takes the links that have a title and a date next to them, but not those in menus. Dates are understood in numbers, in English and in Hungarian. If it finds too much, too little or nothing, say which links are news; `*` stands for the rest of the address:
+
+```
+source set office fields="link=/news/*"
+```
+
+These links need no date. News without one gets the time when it was first seen.
+
+Some pages build their list in the browser from JSON that they carry. Then name the address with the parts of an item in it:
+
+```
+source create office2 type=page address=https://example.com/news fields="link=/news/{slug}"
+```
+
+`title`, `text`, `time` and `id` can be given as for APIs. Pages that load their list from elsewhere cannot be read.
+
+Before each visit the `robots.txt` of the site is read, and a page that it forbids is not fetched. The name for its rules is `Campanella`. A page is fetched every 60 minutes by default, and pages of the same site one second apart. Read the terms of the site, too: a list of titles and links is usually fine, copying whole texts usually is not.
+
+[An example](../examples/hungarian-government.ccl) adds the ministries of Hungary:
+
+```
+bin/campanella run docs/examples/hungarian-government.ccl
 ```
 
 ## Webhooks

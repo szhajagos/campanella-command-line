@@ -11,6 +11,7 @@
 - [Example script: a small news portal](examples/news-portal.ccl)
 - [Example script: roles](examples/roles.ccl)
 - [Example script: an AI user](examples/ai-user.ccl)
+- [Example script: the news of the Hungarian government](examples/hungarian-government.ccl)
 - [Architecture decision records](developer/adr/)
   - [0001 Everything is a command](developer/adr/0001-everything-is-a-command.md)
   - [0002 AI integration through an MCP server](developer/adr/0002-ai-via-mcp-server.md)

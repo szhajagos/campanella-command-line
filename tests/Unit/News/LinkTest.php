@@ -32,4 +32,22 @@ final class LinkTest extends TestCase
         }
         self::assertNull(Link::identity('https://a.example/?utm_source=rss'));
     }
+
+    public function testLinksOnAPage(): void
+    {
+        foreach ([
+            '/x' => 'https://a.example/x',
+            'x.html' => 'https://a.example/b/x.html',
+            '../../x/./y?z=..' => 'https://a.example/x/y?z=..',
+            '?id=1' => 'https://a.example/b/c?id=1',
+            '//b.example/x' => 'https://b.example/x',
+            'https://b.example/x' => 'https://b.example/x',
+            '#top' => null,
+            '' => null,
+            'mailto:a@a.example' => null,
+            'javascript:void(0)' => null,
+        ] as $link => $expected) {
+            self::assertSame($expected, Link::absolute($link, 'https://a.example/b/c?d=/e/'), $link);
+        }
+    }
 }

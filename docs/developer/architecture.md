@@ -89,7 +89,7 @@ Some first segments, such as `docs`, `admin` and `mcp`, are reserved and cannot 
 
 ## Background jobs
 
-Feeds and APIs are fetched by `bin/campanella news:fetch`, which cron starts, never during a page request. `News\Fetcher` visits every source that is due, `News\Inbox` takes in what is new and finds the duplicates. Letters and webhooks go straight to the inbox. See [News sources](news-sources.md).
+Feeds, APIs and web pages are fetched by `bin/campanella news:fetch`, which cron starts, never during a page request. `News\Fetcher` visits every source that is due, `News\Inbox` takes in what is new and finds the duplicates. Letters and webhooks go straight to the inbox. See [News sources](news-sources.md).
 
 ## Planned repository layout
 

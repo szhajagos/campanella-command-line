@@ -12,7 +12,6 @@ use Campanella\Command\CommandError;
  */
 final class SourceOptions
 {
-    public const int DEFAULT_MINUTES = 30;
     /** Where webhooks send their news, followed by the name of the source. */
     public const string WEBHOOKS = '/hooks/';
 
@@ -61,8 +60,8 @@ final class SourceOptions
 
         $fields = $arguments->optionalText('fields');
         if ($fields !== null) {
-            self::only($type === SourceType::Json || $type === SourceType::Webhook, 'fields', $type);
-            Fields::parse($fields);
+            self::only(\in_array($type, [SourceType::Json, SourceType::Webhook, SourceType::Page], true), 'fields', $type);
+            self::checkLink(Fields::parse($fields), $type);
             $values['fields'] = \strlen($fields) <= 1000 ? trim($fields) : throw new CommandError('The fields can be at most 1000 characters long.');
         }
 
@@ -94,6 +93,32 @@ final class SourceOptions
     {
         if (!$fits) {
             throw new CommandError(\sprintf('A source of the type %s has no "%s".', $type->value, $argument));
+        }
+    }
+
+    /**
+     * @param array<string, string> $fields
+     */
+    private static function checkLink(array $fields, SourceType $type): void
+    {
+        $link = $fields['link'] ?? '';
+        $isAddress = preg_match('~^(?:/|https?://)~', $link) === 1;
+        $hasParts = preg_match('/^[^{}]*(?:\{[\w-]+(?:\.[\w-]+)*\}[^{}]*)+$/Du', $link) === 1;
+        if ($type !== SourceType::Page) {
+            if ($isAddress && !$hasParts) {
+                throw new CommandError('A "link" that is an address needs a part of the item in it, such as link=/news/{slug}.');
+            }
+
+            return;
+        }
+        if ($fields === []) {
+            return;
+        }
+        if (!$isAddress || !$hasParts && (!str_contains($link, '*') || strpbrk($link, '{}') !== false)) {
+            throw new CommandError('For a page, "link" says which links are news, such as link=/news/*, or how to build them from a list in JSON, such as link=/news/{slug}.');
+        }
+        if (isset($fields['items']) || !$hasParts && \count($fields) > 1) {
+            throw new CommandError('For a page there is only "link", and with {parts} in it also title, text, time and id.');
         }
     }
 

@@ -65,7 +65,7 @@ final class FeedReader
             // The longer one is the full text.
             self::longer($parts['encoded'] ?? '', $parts['description'] ?? ''),
             $link,
-            ($parts['pubDate'] ?? '') ?: ($parts['date'] ?? ''),
+            ($parts['pubDate'] ?? '') ?: ($parts['pubdate'] ?? '') ?: ($parts['date'] ?? ''),
             $base,
         );
     }

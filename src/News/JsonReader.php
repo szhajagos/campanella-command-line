@@ -48,6 +48,56 @@ final class JsonReader
     }
 
     /**
+     * Finds lists of news wherever they are in the JSON that a web page carries.
+     *
+     * @param array<string, string> $fields with a "link" that has {parts}
+     *
+     * @return list<Incoming> nothing if there is no such list
+     */
+    public static function embedded(string $json, array $fields, string $base): array
+    {
+        $data = json_decode($json, true);
+
+        return \is_array($data) ? self::search($data, $fields, $base) : [];
+    }
+
+    /**
+     * @param array<mixed>          $data
+     * @param array<string, string> $fields
+     *
+     * @return list<Incoming>
+     */
+    private static function search(array $data, array $fields, string $base): array
+    {
+        $items = [];
+        $hasTime = false;
+        foreach ($data as $value) {
+            if (!\is_array($value)) {
+                continue;
+            }
+            $title = self::part($value, 'title', $fields);
+            $link = self::part($value, 'link', $fields);
+            if (array_is_list($data) && $title !== '' && $link !== '') {
+                $time = self::part($value, 'time', $fields);
+                $hasTime = $hasTime || $time !== '';
+                $items[] = new Incoming(self::part($value, 'id', isset($fields['id']) ? $fields : ['id' => '-']), $title, self::part($value, 'text', $fields), $link, $time, $base);
+            }
+        }
+        // Menus and categories look the same, but have no dates.
+        if ($hasTime) {
+            return $items;
+        }
+        $found = [];
+        foreach ($data as $value) {
+            if (\is_array($value)) {
+                array_push($found, ...self::search($value, $fields, $base));
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * @param array<mixed>          $data
      * @param array<string, string> $fields
      *
@@ -88,6 +138,9 @@ final class JsonReader
      */
     private static function part(array $item, string $part, array $fields): string
     {
+        if (str_contains($fields[$part] ?? '', '{')) {
+            return self::filled($item, $fields[$part]);
+        }
         foreach (isset($fields[$part]) ? [$fields[$part]] : Fields::USUAL[$part] as $path) {
             $value = self::at($item, $path);
             if (\is_string($value) && trim($value) !== '' || \is_int($value)) {
@@ -96,6 +149,28 @@ final class JsonReader
         }
 
         return '';
+    }
+
+    /**
+     * @param array<mixed> $item
+     *
+     * @return string the address with the parts of the item in it; empty if one is missing
+     */
+    private static function filled(array $item, string $address): string
+    {
+        $isComplete = true;
+        $filled = (string) preg_replace_callback('/\{([^{}]*)\}/', static function (array $match) use ($item, &$isComplete): string {
+            $value = self::at($item, $match[1]);
+            if (!\is_int($value) && (!\is_string($value) || trim($value) === '')) {
+                $isComplete = false;
+
+                return '';
+            }
+
+            return str_replace('%2F', '/', rawurlencode((string) $value));
+        }, $address);
+
+        return $isComplete ? $filled : '';
     }
 
     /**

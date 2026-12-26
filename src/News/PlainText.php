@@ -32,6 +32,20 @@ final class PlainText
     }
 
     /**
+     * What a reader sees of a part of a web page; nothing if it stands in a hidden one.
+     */
+    public static function fromElement(\Dom\Element $element): string
+    {
+        for ($node = $element; $node instanceof \Dom\Element; $node = $node->parentNode) {
+            if (self::isHidden($node)) {
+                return '';
+            }
+        }
+
+        return self::clean(self::read($element));
+    }
+
+    /**
      * The same on a single line.
      */
     public static function line(string $text): string

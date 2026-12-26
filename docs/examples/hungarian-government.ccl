@@ -1,0 +1,21 @@
+# The news of the Hungarian government and its 16 ministries from kormany.hu, which has no feeds.
+# The lists are in the JSON that the pages carry. Each page is read once an hour.
+# Run it with: bin/campanella run docs/examples/hungarian-government.ccl
+
+source create kormany type=page address=https://kormany.hu/hirek fields="link=/hirek/{slug}" title="Magyarország Kormánya"
+source create belugy-miniszterium type=page address=https://kormany.hu/kormanyzat/belugyminiszterium/hirek fields="link=/hirek/{slug}" title="Belügyminisztérium"
+source create honvedelem-miniszterium type=page address=https://kormany.hu/kormanyzat/honvedelmi-miniszterium/hirek fields="link=/hirek/{slug}" title="Honvédelmi Minisztérium"
+source create igazsagugy-miniszterium type=page address=https://kormany.hu/kormanyzat/igazsagugyi-miniszterium/hirek fields="link=/hirek/{slug}" title="Igazságügyi Minisztérium"
+source create miniszterelnokseg type=page address=https://kormany.hu/kormanyzat/miniszterelnokseg/hirek fields="link=/hirek/{slug}" title="Miniszterelnökség"
+source create penzugy-miniszterium type=page address=https://kormany.hu/kormanyzat/penzugyminiszterium/hirek fields="link=/hirek/{slug}" title="Pénzügyminisztérium"
+source create kulugy-miniszterium type=page address=https://kormany.hu/kormanyzat/kulugyminiszter/hirek fields="link=/hirek/{slug}" title="Külügyminisztérium"
+source create agrar-miniszterium type=page address=https://kormany.hu/kormanyzat/agrar-es-elelmiszergazdasagi-miniszterium/hirek fields="link=/hirek/{slug}" title="Agrár- és Élelmiszergazdaságért felelős Minisztérium"
+source create gazdasag-miniszterium type=page address=https://kormany.hu/kormanyzat/gazdasagi-es-energetikai-miniszterium/hirek fields="link=/hirek/{slug}" title="Gazdasági és Energetikai Minisztérium"
+source create kultura-miniszterium type=page address=https://kormany.hu/kormanyzat/tarsadalmi-kapcsolatokert-es-kulturaert-felelos-miniszterium/hirek fields="link=/hirek/{slug}" title="Társadalmi kapcsolatokért és Kultúráért felelős Minisztérium"
+source create videk-miniszterium type=page address=https://kormany.hu/kormanyzat/videk-es-telepulesfejlesztesi-miniszterium/hirek fields="link=/hirek/{slug}" title="Vidék- és Településfejlesztési Minisztérium"
+source create szocialis-miniszterium type=page address=https://kormany.hu/kormanyzat/szocialis-es-csaladugyi-miniszterium/hirek fields="link=/hirek/{slug}" title="Szociális és Családügyi Minisztérium"
+source create oktatas-miniszterium type=page address=https://kormany.hu/kormanyzat/oktatasi-es-gyermekugyi-miniszterium/hirek fields="link=/hirek/{slug}" title="Oktatási és Gyermekügyi Minisztérium"
+source create kozlekedes-miniszterium type=page address=https://kormany.hu/kormanyzat/kozlekedesi-es-beruhazasi-miniszterium/hirek fields="link=/hirek/{slug}" title="Közlekedési és Beruházási Minisztérium"
+source create kornyezet-miniszterium type=page address=https://kormany.hu/kormanyzat/elo-kornyezet-miniszterium/hirek fields="link=/hirek/{slug}" title="Élő Környezetért felelős Minisztérium"
+source create egeszsegugy-miniszterium type=page address=https://kormany.hu/kormanyzat/egeszsegugyi-miniszterium/hirek fields="link=/hirek/{slug}" title="Egészségügyi Minisztérium"
+source create tudomany-miniszterium type=page address=https://kormany.hu/kormanyzat/tudomanyos-es-technologiai-miniszterium/hirek fields="link=/hirek/{slug}" title="Tudományos és Technológiai Minisztérium"

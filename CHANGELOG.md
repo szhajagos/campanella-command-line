@@ -9,13 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- News sources of the type `page` watch ordinary web pages that have no feed. They follow the `robots.txt` of the site.
+- `link` in `fields` can be an address with parts of the item in it, such as `link=/news/{slug}`.
+- Example script with the news of the Hungarian government and its ministries.
+
 ### Changed
+
+- News that names only today's date gets the time when it arrives, not midnight.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+
+- The dates of feeds that write `pubdate` in lower case are read.
 
 ### Security
 

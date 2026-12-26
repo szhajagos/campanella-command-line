@@ -66,6 +66,7 @@ This document collects the plans for Campanella command-line. Versions follow [S
 
 ## 0.6 — Stories, tagging and front page
 
+- [x] Web pages without a feed as news sources
 - [ ] Grouping related news into stories
 - [ ] Automatic tagging and menu suggestions
 - [ ] Importance score with time decay; front page promotion

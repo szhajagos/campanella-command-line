@@ -60,6 +60,36 @@ final class NewsTest extends SiteTestCase
         self::assertNotSame('', $this->send('news show 1')->outcome->rows[0]['corrected_utc']);
     }
 
+    public function testAWebPage(): void
+    {
+        $this->send('source create a type=page address=https://a.example/office');
+        $this->send('source create b type=page address=https://a.example/news fields="link=/news/{slug}"');
+        self::assertSame(60, $this->send('source show a')->outcome->rows[0]['minutes']);
+        $this->web['https://a.example/robots.txt'] = new MockResponse("User-agent: *\nDisallow: /api");
+        $this->web['https://a.example/office'] = new MockResponse('<a href="/news/elso"><h2>Az első hír címe</h2>' . gmdate('Y. m. d.') . '</a>');
+        $this->web['https://a.example/news'] = new MockResponse('<script type="application/json">'
+            . json_encode(['data' => [['name' => 'Az első hír', 'slug' => 'elso', 'date' => gmdate('Y-m-d')], ['name' => 'Második', 'slug' => 'masodik', 'date' => '']]]) . '</script>');
+
+        self::assertSame("a: 1 items, 1 of them new\nb: 2 items, 2 of them new\n", $this->fetch());
+        self::assertSame(['https://a.example/robots.txt', 'https://a.example/office', 'https://a.example/news'], array_column($this->requests, 0));
+        // The same address is the same news.
+        self::assertCount(2, $this->news());
+    }
+
+    public function testAPageThatRobotsShallNotRead(): void
+    {
+        $this->send('source create a type=page address=https://a.example/api/news');
+        $this->web['https://a.example/robots.txt'] = new MockResponse("User-agent: *\nDisallow: /api");
+        self::assertStringContainsString('robots.txt', $this->fetch());
+        self::assertCount(1, $this->requests);
+
+        // Nobody knows what is allowed while the site has a problem.
+        $this->web['https://a.example/robots.txt'] = new MockResponse('', ['http_code' => 503]);
+        $this->send('source set a address=https://a.example/news');
+        self::assertStringContainsString('left alone for now', $this->fetch());
+        self::assertCount(2, $this->requests);
+    }
+
     public function testABrokenSourceIsTriedLessAndLessOften(): void
     {
         $this->send('source create a type=feed address=https://a.example/rss');
@@ -303,7 +333,7 @@ final class NewsTest extends SiteTestCase
     public function testMistakesAreExplained(): void
     {
         foreach ([
-            'source create a type=telex' => 'Available: feed, json, mail, webhook.',
+            'source create a type=telex' => 'Available: feed, json, page, mail, webhook.',
             'source create a type=feed' => 'needs "address"',
             'source create a type=feed address=https://localhost/rss' => 'name of a public site',
             'source create a type=feed address=https://10.0.0.1/rss' => 'name of a public site',
@@ -314,6 +344,11 @@ final class NewsTest extends SiteTestCase
             'source create a type=json address=https://a.example fields=name=x' => 'Parts: items, id, title',
             'source create a type=json address=https://a.example header="Host: b.example"' => 'The header is a line',
             'source create a type=json address=https://a.example header="A: b\nC: d"' => 'The header is a line',
+            'source create a type=page address=https://a.example fields=title=x' => 'which links are news',
+            'source create a type=page address=https://a.example fields=link=/news' => 'which links are news',
+            'source create a type=page address=https://a.example fields="link=/n/* title=x"' => 'there is only "link"',
+            'source create a type=page address=https://a.example fields="link=/n/{slug} items=x"' => 'there is only "link"',
+            'source create a type=json address=https://a.example fields=link=/news/*' => 'needs a part of the item',
             'source create a type=mail address=example' => 'that of the sender',
             'source show a' => 'There is no source named "a"',
         ] as $line => $message) {

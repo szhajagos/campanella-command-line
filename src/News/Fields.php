@@ -8,6 +8,8 @@ use Campanella\Command\CommandError;
 
 /**
  * Says where the parts of a news item are in JSON, such as "items=data.articles title=headline".
+ *
+ * "link" can also be an address: with {parts} that come from the item, or on a web page with "*" for the rest.
  */
 final class Fields
 {
@@ -30,7 +32,7 @@ final class Fields
     {
         $fields = [];
         foreach (preg_split('/\s+/', $text, -1, \PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
-            if (preg_match('/^([a-z]+)=([\w-]+(?:\.[\w-]+)*)$/Du', $word, $match) !== 1 || !isset(self::USUAL[$match[1]])) {
+            if (preg_match('/^([a-z]+)=([\w-]+(?:\.[\w-]+)*|(?<=link=)(?:\/|https?:\/\/)\S*)$/Du', $word, $match) !== 1 || !isset(self::USUAL[$match[1]])) {
                 throw new CommandError(\sprintf(
                     'The fields look like "items=data.articles title=headline". "%s" does not fit. Parts: %s.',
                     $word,

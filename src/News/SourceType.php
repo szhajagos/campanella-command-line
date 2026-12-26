@@ -15,6 +15,8 @@ enum SourceType: string
     case Feed = 'feed';
     /** The JSON answer of an API, fetched regularly. */
     case Json = 'json';
+    /** An ordinary web page with a list of news, visited regularly. */
+    case Page = 'page';
     /** Letters that the mail server hands over. */
     case Mail = 'mail';
     /** Another system sends the news to /hooks/<source>. */
@@ -29,8 +31,16 @@ enum SourceType: string
         ));
     }
 
+    /**
+     * How often it is fetched if nobody says otherwise. A page is much longer than a feed.
+     */
+    public function usualMinutes(): int
+    {
+        return $this === self::Page ? 60 : 30;
+    }
+
     public function isFetched(): bool
     {
-        return $this === self::Feed || $this === self::Json;
+        return \in_array($this, [self::Feed, self::Json, self::Page], true);
     }
 }

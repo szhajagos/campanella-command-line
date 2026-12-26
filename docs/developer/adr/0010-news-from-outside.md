@@ -11,7 +11,9 @@ News comes from feeds, APIs, letters and other systems. An AI user reads it and 
 
 **Incoming news is not content.** It waits in an inbox that visitors never see. It arrives without a command, because nobody decides anything at that moment, and hundreds of log entries a day would bury the real changes. Everything that people or AI users decide about it is a command: the sources themselves, dismissing, merging, and using it in an article.
 
-**A scheduled task fetches feeds and APIs** (`bin/campanella news:fetch`). Every source has its own interval, so there is no job queue: a source is due or it is not. A broken source is tried less and less often, at least once a day.
+**A scheduled task fetches feeds, APIs and web pages** (`bin/campanella news:fetch`). Every source has its own interval, so there is no job queue: a source is due or it is not. A broken source is tried less and less often, at least once a day.
+
+**Web pages are read without a browser.** For a site without a feed, the program looks for links with a title and a date, or for a list in the JSON that the page carries. Nothing is run and no hidden interface of the site is called. The `robots.txt` of the site is obeyed, although it binds nobody by law, and if it cannot be read because of a problem of the site, the page is left alone. When a site changes its design, the source fails visibly instead of bringing nothing.
 
 **Mail comes through a pipe, not through a mailbox.** The mail server starts `news:receive` for every letter. No password of a mailbox has to be kept.
 

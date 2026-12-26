@@ -36,6 +36,38 @@ final class Link
     }
 
     /**
+     * The full address of a link on a web page, which can also be relative to the page.
+     *
+     * @return string|null null if it leads nowhere else or is not an http or https address
+     */
+    public static function absolute(string $link, string $page): ?string
+    {
+        $link = trim($link);
+        if ($link === '' || $link[0] === '#') {
+            return null;
+        }
+        if ($link[0] !== '/' && preg_match('/^[a-z][a-z0-9+.-]*:/i', $link) !== 1) {
+            $path = parse_url($page, \PHP_URL_PATH) ?: '/';
+            $link = $link[0] === '?' ? $path . $link : substr($path, 0, (int) strrpos($path, '/') + 1) . $link;
+        }
+        if ($link[0] === '/' && !str_starts_with($link, '//')) {
+            preg_match('/^([^?#]*)(.*)$/s', $link, $parts);
+            $steps = [];
+            foreach (explode('/', $parts[1] ?? '') as $step) {
+                if ($step === '..') {
+                    \count($steps) > 1 && array_pop($steps);
+                } elseif ($step !== '.') {
+                    $steps[] = $step;
+                }
+            }
+            $end = preg_match('~/\.{1,2}$~', $parts[1] ?? '') === 1 ? '/' : '';
+            $link = implode('/', $steps) . $end . ($parts[2] ?? '');
+        }
+
+        return self::resolve($link, $page);
+    }
+
+    /**
      * What two addresses of the same page have in common.
      *
      * @return string|null null for a front page, which many news items can point to

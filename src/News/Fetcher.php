@@ -4,17 +4,23 @@ declare(strict_types=1);
 
 namespace Campanella\News;
 
+use Campanella\Site\Setting;
+use Campanella\Site\Settings;
 use Doctrine\DBAL\Connection;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Visits the feeds and APIs whose time has come. Started by a scheduled task, never by a visitor.
+ * Visits the feeds, APIs and web pages whose time has come. Started by a scheduled task, never by a visitor.
  */
 final readonly class Fetcher
 {
     private const int MAXIMUM_BYTES = 5 * 1024 * 1024;
-    private const string USER_AGENT = 'Campanella news reader (+https://github.com/szhajagos/campanella-command-line)';
+    /** Seconds between two pages of the same site. */
+    private const int PAUSE = 1;
+    private const string USER_AGENT = Robots::NAME . ' news reader (+https://github.com/szhajagos/campanella-command-line)';
+
+    private const string FORBIDDEN = 'The site does not allow programs to read this page (robots.txt).';
 
     /**
      * @param HttpClientInterface $http must refuse addresses of the internal network
@@ -25,6 +31,7 @@ final readonly class Fetcher
         private Inbox $inbox,
         private Keys $keys,
         private HttpClientInterface $http,
+        private Settings $settings,
     ) {}
 
     /**
@@ -33,10 +40,18 @@ final readonly class Fetcher
     public function fetchDue(): ?array
     {
         return $this->alone(function (): array {
-            $results = [];
+            $results = $visited = [];
+            $robots = new Robots($this->http, self::USER_AGENT);
             foreach ($this->sources->all() as $source) {
                 if ($source->isDue(new \DateTimeImmutable())) {
-                    $results[$source->name] = $this->fetch($source);
+                    if ($source->type === SourceType::Page) {
+                        $host = Link::host($source->address);
+                        if (isset($visited[$host])) {
+                            sleep(self::PAUSE);
+                        }
+                        $visited[$host] = true;
+                    }
+                    $results[$source->name] = $this->fetch($source, $robots);
                 }
             }
             $this->inbox->clean();
@@ -50,7 +65,7 @@ final readonly class Fetcher
      */
     public function fetchNow(Source $source): ?array
     {
-        return $this->alone(fn(): array => [$source->name => $this->fetch($source)]);
+        return $this->alone(fn(): array => [$source->name => $this->fetch($source, new Robots($this->http, self::USER_AGENT))]);
     }
 
     /**
@@ -74,14 +89,14 @@ final readonly class Fetcher
         }
     }
 
-    private function fetch(Source $source): string
+    private function fetch(Source $source, Robots $robots): string
     {
         $key = '';
         try {
             $needsKey = str_contains($source->address . $source->header, '{key}');
             $key = $needsKey ? $this->keys->get($source) : '';
 
-            return $this->visit($source, $key);
+            return $this->visit($source, $key, $robots);
         } catch (UnreadableNews $problem) {
             $error = $problem->getMessage();
         } catch (ExceptionInterface $exception) {
@@ -97,13 +112,20 @@ final readonly class Fetcher
      * @throws ExceptionInterface
      * @throws UnreadableNews
      */
-    private function visit(Source $source, #[\SensitiveParameter] string $key): string
+    private function visit(Source $source, #[\SensitiveParameter] string $key, Robots $robots): string
     {
+        $address = str_replace('{key}', rawurlencode($key), $source->address);
+        if ($source->type === SourceType::Page && !$robots->allows($address)) {
+            throw new UnreadableNews(self::FORBIDDEN);
+        }
+
         $headers = [
             'User-Agent' => self::USER_AGENT,
-            'Accept' => $source->type === SourceType::Json
-                ? 'application/feed+json, application/json, */*;q=0.1'
-                : 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.1',
+            'Accept' => match ($source->type) {
+                SourceType::Json => 'application/feed+json, application/json, */*;q=0.1',
+                SourceType::Page => 'text/html, application/xhtml+xml;q=0.9, */*;q=0.1',
+                default => 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.1',
+            },
         ];
         if ($source->header !== '') {
             [$name, $value] = explode(':', $source->header, 2);
@@ -114,7 +136,7 @@ final readonly class Fetcher
             $headers += array_filter(['If-None-Match' => $source->etag, 'If-Modified-Since' => $source->modified]);
         }
 
-        $response = $this->http->request('GET', str_replace('{key}', rawurlencode($key), $source->address), [
+        $response = $this->http->request('GET', $address, [
             'headers' => $headers,
             // A redirect must not carry the key to somebody else.
             'max_redirects' => $key === '' ? 5 : 0,
@@ -136,18 +158,29 @@ final readonly class Fetcher
             throw new UnreadableNews(\sprintf('The server answered with the status %d.', $status));
         }
 
+        // A redirect may lead to a page that robots shall not read.
+        $final = $response->getInfo('url');
+        $final = \is_string($final) ? $final : $address;
+        if ($source->type === SourceType::Page && $final !== $address && !$robots->allows($final)) {
+            throw new UnreadableNews(self::FORBIDDEN);
+        }
         $content = $response->getContent();
         $answer = $response->getHeaders();
-        if ($source->type === SourceType::Json) {
-            $items = JsonReader::read($content, $source->fields, $source->address);
-        } else {
-            preg_match('/;\s*charset="?([\w-]+)/i', $answer['content-type'][0] ?? '', $charset);
-            $items = FeedReader::read($content, $source->address, $charset[1] ?? '');
-        }
+        preg_match('/;\s*charset="?([\w-]+)/i', $answer['content-type'][0] ?? '', $charset);
+        $items = match ($source->type) {
+            SourceType::Json => JsonReader::read($content, $source->fields, $source->address),
+            SourceType::Page => PageReader::read($content, $source->fields, $final, $charset[1] ?? '', $this->timezone()),
+            default => FeedReader::read($content, $source->address, $charset[1] ?? ''),
+        };
         $new = $this->inbox->take($source, $items);
         $this->sources->succeeded($source, self::remembered($answer['etag'][0] ?? ''), self::remembered($answer['last-modified'][0] ?? ''));
 
         return \sprintf('%d items, %d of them new', \count($items), $new);
+    }
+
+    private function timezone(): \DateTimeZone
+    {
+        return new \DateTimeZone((string) $this->settings->all()[Setting::SiteTimezone->value] ?: 'UTC');
     }
 
     private static function remembered(string $header): string
